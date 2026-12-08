@@ -1,13 +1,15 @@
+
 <!DOCTYPE html>
 <html lang="fa" dir="rtl">
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<meta name="description" content="آموزش کامل Linux Ports برای مسیر DevOps و Networking.">
-<meta name="keywords" content="Linux Ports, Networking, Linux, DevOps">
+<meta name="description" content="آموزش کامل Linux Ports؛ آشنایی با TCP و UDP Ports، پورت‌های رایج، بررسی سرویس‌ها، Firewall و Troubleshooting در Linux برای مسیر DevOps.">
+<meta name="keywords" content="Linux Ports, TCP Ports, UDP Ports, Linux Networking, ss, netstat, Firewall, DevOps">
 <title>Linux Ports | Z.DevOps</title>
 <link rel="stylesheet" href="../../style.css">
-<style>.article-wrapper{max-width:900px;margin:auto}
+<style>
+.article-wrapper{max-width:900px;margin:auto}
 .article-header{text-align:center;margin-bottom:70px}
 .article-header .badge{margin-bottom:20px}
 .article-header h1{font-size:clamp(38px,6vw,60px);line-height:1.2;margin-bottom:20px}
@@ -32,43 +34,1259 @@
 .command-table{width:100%;border-collapse:collapse;margin:25px 0 35px;border-radius:10px}
 .command-table th,.command-table td{padding:13px 15px;border-bottom:1px solid var(--border);text-align:right}
 .command-table th{background:var(--card);color:var(--primary);font-weight:600}
-.command-table td{color:#cbd5e1}.command-table code{direction:ltr;display:inline-block;background:rgba(148,163,184,.08);padding:3px 7px;border-radius:5px;color:#e2e8f0;font-family:Consolas,monospace}
+.command-table td{color:#cbd5e1}
+.command-table code{direction:ltr;display:inline-block;background:rgba(148,163,184,.08);padding:3px 7px;border-radius:5px;color:#e2e8f0;font-family:Consolas,monospace}
 .exercise{background:linear-gradient(135deg,rgba(56,189,248,.08),rgba(14,165,233,.02));border:1px solid rgba(56,189,248,.18);border-radius:14px;padding:28px;margin:35px 0}
 .exercise h3{margin-top:0;color:var(--primary)}
 .article-footer{margin-top:80px;padding-top:30px;border-top:1px solid var(--border);display:flex;justify-content:space-between;align-items:center;gap:15px;flex-wrap:wrap}
-@media(max-width:650px){.article-header h1{font-size:38px}.article-body h2{font-size:25px}.article-body p{font-size:15px}.command-table{font-size:13px}}</style>
+@media(max-width:650px){
+.article-header h1{font-size:38px}
+.article-body h2{font-size:25px}
+.article-body p{font-size:15px}
+.command-table{font-size:13px}
+}
+</style>
 </head>
+
 <body>
-<header class="navbar"><div class="container navbar-inner">
+
+<header class="navbar">
+<div class="container navbar-inner">
 <a href="../../index.html" class="logo">Z<span>.DevOps</span></a>
-<nav><ul class="nav-links">
+<nav>
+<ul class="nav-links">
 <li><a href="../../index.html">Home</a></li>
 <li><a href="../index.html">Articles</a></li>
-<li><a href="../../index.html#projects">Projects</a>
-</li><li><a href="../../index.html#roadmap">Roadmap</a></li>
+<li><a href="../../index.html#projects">Projects</a></li>
+<li><a href="../../index.html#roadmap">Roadmap</a></li>
 <li><a href="../../index.html#about">About</a></li>
-</ul></nav></div></header>
-<main><section><div class="container article-wrapper">
+</ul>
+</nav>
+</div>
+</header>
+
+<main>
+<section>
+<div class="container article-wrapper">
+
 <header class="article-header">
 <div class="badge">NETWORKING · DEVOPS</div>
 <h1>Linux Ports</h1>
-<p class="article-subtitle">آموزش عمیق و عملی Linux Ports با مثال‌های واقعی Linux، Troubleshooting و کاربردهای DevOps.</p>
-<div class="article-meta">📅 September 2026 &nbsp; · &nbsp; ⏱ Beginner → Intermediate &nbsp; · &nbsp; 🌐 Networking</div>
+<p class="article-subtitle">
+آموزش عمیق و عملی Linux Ports؛ از مفهوم Port و Socket تا شناسایی سرویس‌ها، بررسی پورت‌های باز، Firewall و Troubleshooting در محیط واقعی Linux.
+</p>
+<div class="article-meta">
+📅 September 2026 &nbsp; · &nbsp; ⏱ Beginner → Intermediate &nbsp; · &nbsp; 🌐 Networking
+</div>
 </header>
-<div class="toc"><h3>📚 فهرست مطالب</h3><ol><li><a href="#s0">Port چیست؟</a></li><li><a href="#s1">محدوده‌ها</a></li><li><a href="#s2">TCP/UDP</a></li><li><a href="#s3">Portهای رایج</a></li><li><a href="#s4">/etc/services</a></li><li><a href="#s5">Firewall</a></li>
-<li><a href="#lab">Lab عملی</a></li><li><a href="#cheat">Cheat Sheet</a></li><li><a href="#learn">چه چیزی یاد گرفتیم؟</a></li></ol></div>
-<article class="article-body"><h2 id="s0">Port چیست؟</h2><p>Port یک شناسه 16 بیتی در Transport است و مقدار آن 0 تا 65535 است.</p><h2 id="s1">محدوده‌ها</h2><p>0-1023 Well-Known، 1024-49151 Registered و 49152-65535 Dynamic/Private در طبقه‌بندی IANA هستند؛ Ephemeral Range واقعی به OS وابسته است.</p><h2 id="s2">TCP/UDP</h2><p>فضای Port برای TCP و UDP مستقل است.</p><h2 id="s3">Portهای رایج</h2><p>SSH 22، DNS 53، HTTP 80، HTTPS 443، PostgreSQL 5432، MySQL 3306 و Redis 6379 نمونه‌های رایج‌اند.</p><h2 id="s4">/etc/services</h2><p>نام‌های متداول Service/Port در این فایل ثبت می‌شوند؛ Port پیش‌فرض قابل تغییر است.</p><div class="code-wrapper"><div class="code-label">Linux</div><pre class="code-block"><code>ss -lntup
-cat /etc/services</code></pre></div><h2 id="s5">Firewall</h2><p>Listening بودن Socket با Allow بودن Port در Firewall دو مفهوم جدا هستند.</p><h2 id="lab">🧪 Lab عملی</h2><div class="exercise"><h3>تمرین مرحله‌ای</h3><p>در Ubuntu این دستورات را اجرا کنید و برای هر خروجی یک جمله توضیح بنویسید. هدف، فهمیدن رابطه بین تئوری و وضعیت واقعی سیستم است.</p><div class="code-wrapper"><div class="code-label">Ubuntu</div><pre class="code-block"><code>ip addr
+
+<div class="toc">
+<h3>📚 فهرست مطالب</h3>
+<ol>
+<li><a href="#s0">Port چیست؟</a></li>
+<li><a href="#s1">محدوده پورت‌ها</a></li>
+<li><a href="#s2">تفاوت TCP و UDP در Portها</a></li>
+<li><a href="#s3">Portهای رایج در دنیای IT و DevOps</a></li>
+<li><a href="#s4">فایل /etc/services</a></li>
+<li><a href="#s5">بررسی Portها در Linux</a></li>
+<li><a href="#s6">Firewall و مدیریت دسترسی پورت‌ها</a></li>
+<li><a href="#s7">تفاوت Port، Socket و Service</a></li>
+<li><a href="#s8">Troubleshooting پورت‌ها</a></li>
+<li><a href="#lab">Lab عملی</a></li>
+<li><a href="#cheat">Cheat Sheet</a></li>
+<li><a href="#learn">چه چیزی یاد گرفتیم؟</a></li>
+</ol>
+</div>
+
+<article class="article-body">
+
+<h2 id="s0">1. Port چیست؟</h2>
+
+<p>
+در شبکه، یک کامپیوتر یا سرور ممکن است هم‌زمان چندین سرویس مختلف ارائه دهد؛ برای مثال SSH برای مدیریت سرور، HTTP برای وب‌سایت، PostgreSQL برای دیتابیس و DNS برای تبدیل نام دامنه به IP.
+</p>
+
+<p>
+وقتی یک Packet به سرور می‌رسد، سیستم‌عامل باید تشخیص دهد که این اطلاعات مربوط به کدام برنامه یا سرویس است. اینجا مفهوم <strong>Port</strong> وارد می‌شود.
+</p>
+
+<p>
+Port یک شناسه عددی 16 بیتی در لایه Transport مدل TCP/IP است که به سیستم‌عامل کمک می‌کند ترافیک شبکه را به سرویس یا برنامه مناسب تحویل دهد.
+</p>
+
+<p>
+مقدار Port می‌تواند از 0 تا 65535 باشد؛ بنابراین در مجموع 65536 مقدار ممکن برای شماره پورت وجود دارد.
+</p>
+
+<h3>یک مثال ساده</h3>
+
+<p>
+فرض کنید یک سرور Linux با IP زیر دارید:
+</p>
+
+<div class="code-wrapper">
+<div class="code-label">Example</div>
+<pre class="code-block"><code>192.168.1.10</code></pre>
+</div>
+
+<p>
+روی این سرور سه سرویس فعال است:
+</p>
+
+<ul>
+<li>SSH روی Port 22 برای مدیریت سرور</li>
+<li>Web Server روی Port 80 برای ارائه وب‌سایت</li>
+<li>HTTPS روی Port 443 برای ارتباط امن وب</li>
+</ul>
+
+<p>
+در این شرایط، سه سرویس مختلف می‌توانند روی یک IP مشترک فعالیت کنند؛ چون هرکدام از Port متفاوتی استفاده می‌کنند.
+</p>
+
+<p>
+برای مثال:
+</p>
+
+<div class="code-wrapper">
+<div class="code-label">Network Addresses</div>
+<pre class="code-block"><code>192.168.1.10:22
+192.168.1.10:80
+192.168.1.10:443</code></pre>
+</div>
+
+<p>
+علامت دونقطه بین IP و Port قرار می‌گیرد. به این شکل می‌توان مقصد ارتباط را مشخص کرد.
+</p>
+
+<div class="note">
+<strong>نکته مهم:</strong>
+Port به‌تنهایی یک سرویس را در شبکه مشخص نمی‌کند. برای شناسایی دقیق یک Endpoint معمولاً IP Address، پروتکل Transport و شماره Port را در کنار هم در نظر می‌گیریم.
+</div>
+
+<h3>Port در کدام لایه قرار دارد؟</h3>
+
+<p>
+Port در لایه Transport قرار دارد. دو پروتکل اصلی این لایه TCP و UDP هستند.
+</p>
+
+<ul>
+<li><strong>TCP:</strong> برای ارتباط قابل‌اعتماد و مرتب‌شده استفاده می‌شود.</li>
+<li><strong>UDP:</strong> برای ارسال Datagram بدون تضمین تحویل و ترتیب استفاده می‌شود.</li>
+</ul>
+
+<p>
+هر دو پروتکل TCP و UDP از شماره Port استفاده می‌کنند؛ اما فضای شماره‌گذاری آن‌ها مستقل است. بنابراین امکان دارد TCP Port 53 و UDP Port 53 به‌صورت هم‌زمان وجود داشته باشند.
+</p>
+
+<h2 id="s1">2. محدوده پورت‌ها (Port Ranges)</h2>
+
+<p>
+سازمان IANA شماره پورت‌ها را در سه گروه اصلی طبقه‌بندی می‌کند. شناخت این محدوده‌ها هنگام نصب سرویس، طراحی شبکه و Troubleshooting اهمیت زیادی دارد.
+</p>
+
+<table class="command-table">
+<thead>
+<tr>
+<th>محدوده</th>
+<th>نام</th>
+<th>کاربرد</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>0 - 1023</td>
+<td>Well-Known Ports</td>
+<td>سرویس‌های شناخته‌شده و عمومی</td>
+</tr>
+<tr>
+<td>1024 - 49151</td>
+<td>Registered Ports</td>
+<td>سرویس‌ها و نرم‌افزارهای ثبت‌شده</td>
+</tr>
+<tr>
+<td>49152 - 65535</td>
+<td>Dynamic / Private Ports</td>
+<td>پورت‌های پویا و خصوصی</td>
+</tr>
+</tbody>
+</table>
+
+<h3>2.1 Well-Known Ports</h3>
+
+<p>
+این محدوده شامل پورت‌های 0 تا 1023 است. بسیاری از سرویس‌های شناخته‌شده اینترنت از این محدوده استفاده می‌کنند.
+</p>
+
+<p>
+برای مثال:
+</p>
+
+<ul>
+<li>Port 22 برای SSH</li>
+<li>Port 25 برای SMTP</li>
+<li>Port 53 برای DNS</li>
+<li>Port 80 برای HTTP</li>
+<li>Port 443 برای HTTPS</li>
+</ul>
+
+<h3>2.2 Registered Ports</h3>
+
+<p>
+این محدوده شامل پورت‌های 1024 تا 49151 است. بسیاری از نرم‌افزارهای سازمانی و سرویس‌های زیرساختی از این محدوده استفاده می‌کنند.
+</p>
+
+<p>
+برای مثال:
+</p>
+
+<ul>
+<li>PostgreSQL: Port 5432</li>
+<li>MySQL: Port 3306</li>
+<li>Redis: Port 6379</li>
+<li>MongoDB: Port 27017</li>
+</ul>
+
+<h3>2.3 Dynamic / Private Ports</h3>
+
+<p>
+این محدوده شامل پورت‌های 49152 تا 65535 است. سیستم‌عامل‌ها معمولاً از محدوده‌ای از این پورت‌ها برای ارتباطات خروجی و موقت استفاده می‌کنند.
+</p>
+
+<p>
+به چنین پورت‌هایی معمولاً <strong>Ephemeral Ports</strong> گفته می‌شود.
+</p>
+
+<p>
+برای مثال، وقتی مرورگر شما به یک وب‌سایت روی Port 443 متصل می‌شود، سیستم‌عامل یک پورت موقت برای سمت Client انتخاب می‌کند.
+</p>
+
+<div class="code-wrapper">
+<div class="code-label">Example Connection</div>
+<pre class="code-block"><code>Client: 192.168.1.20:52341
+Server: 142.250.185.14:443</code></pre>
+</div>
+
+<p>
+در این مثال، Port 52341 یک پورت موقت سمت Client است و Port 443 پورت مقصد سرویس HTTPS است.
+</p>
+
+<div class="warning">
+<strong>توجه:</strong>
+محدوده 49152 تا 65535 در طبقه‌بندی IANA محدوده Dynamic/Private است؛ اما محدوده واقعی Ephemeral Port در سیستم‌عامل‌ها می‌تواند متفاوت باشد. در Linux می‌توانید محدوده فعلی را با دستور زیر مشاهده کنید.
+</div>
+
+<div class="code-wrapper">
+<div class="code-label">Ubuntu / Linux</div>
+<pre class="code-block"><code>cat /proc/sys/net/ipv4/ip_local_port_range</code></pre>
+</div>
+
+<p>
+برای تغییر این محدوده در Linux می‌توان از تنظیمات Kernel استفاده کرد؛ اما تغییر آن بدون شناخت نیاز شبکه و برنامه‌ها توصیه نمی‌شود.
+</p>
+
+<h2 id="s2">3. تفاوت TCP و UDP در Portها</h2>
+
+<p>
+همان‌طور که در مقاله قبلی بررسی کردیم، TCP و UDP دو پروتکل اصلی Transport هستند. هر دو از Port برای شناسایی سرویس مقصد استفاده می‌کنند، اما رفتار آن‌ها متفاوت است.
+</p>
+
+<table class="command-table">
+<thead>
+<tr>
+<th>ویژگی</th>
+<th>TCP</th>
+<th>UDP</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>نوع ارتباط</td>
+<td>Connection-Oriented</td>
+<td>Connectionless</td>
+</tr>
+<tr>
+<td>تضمین تحویل در سطح پروتکل</td>
+<td>دارای مکانیزم اطمینان از تحویل</td>
+<td>بدون تضمین تحویل</td>
+</tr>
+<tr>
+<td>ترتیب اطلاعات</td>
+<td>حفظ ترتیب Byte Stream</td>
+<td>بدون تضمین ترتیب Datagramها</td>
+</tr>
+<tr>
+<td>Handshake</td>
+<td>دارای Three-Way Handshake</td>
+<td>ندارد</td>
+</tr>
+<tr>
+<td>نمونه کاربرد</td>
+<td>SSH، HTTPS، PostgreSQL</td>
+<td>DNS، DHCP، NTP</td>
+</tr>
+</tbody>
+</table>
+
+<p>
+نکته مهم این است که شماره Port در TCP و UDP فضای جداگانه‌ای دارد. بنابراین یک سرویس می‌تواند در صورت نیاز از یک شماره Port در هر دو پروتکل استفاده کند.
+</p>
+
+<div class="code-wrapper">
+<div class="code-label">Linux</div>
+<pre class="code-block"><code># TCP listening sockets
+ss -lnt
+
+# UDP listening sockets
+ss -lun</code></pre>
+</div>
+
+<p>
+در خروجی دستور اول فقط Socketهای TCP و در خروجی دستور دوم فقط Socketهای UDP نمایش داده می‌شوند.
+</p>
+
+<div class="note">
+<strong>نکته DevOps:</strong>
+وقتی یک سرویس در دسترس نیست، فقط دانستن شماره Port کافی نیست. باید مشخص کنید سرویس از TCP استفاده می‌کند یا UDP؛ زیرا نوع پروتکل در Firewall، تست ارتباط و تنظیمات شبکه اهمیت دارد.
+</div>
+
+<h2 id="s3">4. Portهای رایج در دنیای IT و DevOps</h2>
+
+<p>
+در مدیریت سرورها، شبکه، دیتابیس، مانیتورینگ و زیرساخت ابری، شناخت پورت‌های رایج ضروری است.
+</p>
+
+<p>
+جدول زیر تعدادی از پورت‌هایی را نشان می‌دهد که در محیط‌های واقعی IT و DevOps زیاد با آن‌ها مواجه می‌شوید.
+</p>
+
+<table class="command-table">
+<thead>
+<tr>
+<th>Port</th>
+<th>Protocol</th>
+<th>Service</th>
+<th>کاربرد</th>
+</tr>
+</thead>
+<tbody>
+<tr><td>20/21</td><td>TCP</td><td>FTP</td><td>انتقال فایل</td></tr>
+<tr><td>22</td><td>TCP</td><td>SSH</td><td>مدیریت امن سرور</td></tr>
+<tr><td>23</td><td>TCP</td><td>Telnet</td><td>ارتباط متنی ناامن</td></tr>
+<tr><td>25</td><td>TCP</td><td>SMTP</td><td>ارسال ایمیل بین سرورها</td></tr>
+<tr><td>53</td><td>TCP/UDP</td><td>DNS</td><td>تبدیل Domain به IP</td></tr>
+<tr><td>67/68</td><td>UDP</td><td>DHCP</td><td>تخصیص IP به Client</td></tr>
+<tr><td>80</td><td>TCP</td><td>HTTP</td><td>وب‌سایت غیررمزنگاری‌شده</td></tr>
+<tr><td>110</td><td>TCP</td><td>POP3</td><td>دریافت ایمیل</td></tr>
+<tr><td>123</td><td>UDP</td><td>NTP</td><td>همگام‌سازی زمان</td></tr>
+<tr><td>143</td><td>TCP</td><td>IMAP</td><td>دریافت و مدیریت ایمیل</td></tr>
+<tr><td>161/162</td><td>UDP</td><td>SNMP</td><td>مانیتورینگ تجهیزات</td></tr>
+<tr><td>389</td><td>TCP/UDP</td><td>LDAP</td><td>سرویس Directory</td></tr>
+<tr><td>443</td><td>TCP/UDP</td><td>HTTPS / QUIC</td><td>ارتباط امن وب و HTTP/3</td></tr>
+<tr><td>514</td><td>UDP</td><td>Syslog</td><td>ارسال Log</td></tr>
+<tr><td>3306</td><td>TCP</td><td>MySQL</td><td>دیتابیس MySQL</td></tr>
+<tr><td>5432</td><td>TCP</td><td>PostgreSQL</td><td>دیتابیس PostgreSQL</td></tr>
+<tr><td>5672</td><td>TCP</td><td>RabbitMQ</td><td>پیام‌رسانی AMQP</td></tr>
+<tr><td>6379</td><td>TCP</td><td>Redis</td><td>In-Memory Database</td></tr>
+<tr><td>8080</td><td>TCP</td><td>HTTP Alternate</td><td>وب‌سرور و Application</td></tr>
+<tr><td>8443</td><td>TCP</td><td>HTTPS Alternate</td><td>HTTPS روی پورت جایگزین</td></tr>
+<tr><td>9090</td><td>TCP</td><td>Prometheus</td><td>Monitoring و Metrics</td></tr>
+<tr><td>9100</td><td>TCP</td><td>Node Exporter</td><td>دریافت Metrics سیستم</td></tr>
+<tr><td>9200</td><td>TCP</td><td>Elasticsearch</td><td>REST API</td></tr>
+<tr><td>27017</td><td>TCP</td><td>MongoDB</td><td>دیتابیس MongoDB</td></tr>
+</tbody>
+</table>
+
+<h3>چند مثال مهم برای مسیر DevOps</h3>
+
+<p>
+<strong>SSH - Port 22:</strong>
+برای اتصال به سرورهای Linux از راه دور استفاده می‌شود.
+</p>
+
+<div class="code-wrapper">
+<div class="code-label">SSH</div>
+<pre class="code-block"><code>ssh username@192.168.1.10</code></pre>
+</div>
+
+<p>
+<strong>HTTP - Port 80:</strong>
+برای دسترسی به وب‌سایت‌ها و سرویس‌های وب استفاده می‌شود.
+</p>
+
+<div class="code-wrapper">
+<div class="code-label">HTTP</div>
+<pre class="code-block"><code>curl http://192.168.1.10:80</code></pre>
+</div>
+
+<p>
+<strong>HTTPS - Port 443:</strong>
+برای ارتباط رمزنگاری‌شده با وب‌سایت‌ها و APIها استفاده می‌شود.
+</p>
+
+<div class="code-wrapper">
+<div class="code-label">HTTPS</div>
+<pre class="code-block"><code>curl -I https://example.com</code></pre>
+</div>
+
+<p>
+<strong>PostgreSQL - Port 5432:</strong>
+برای اتصال Clientها و Applicationها به دیتابیس PostgreSQL استفاده می‌شود.
+</p>
+
+<div class="code-wrapper">
+<div class="code-label">PostgreSQL</div>
+<pre class="code-block"><code>psql -h 192.168.1.20 -p 5432 -U postgres -d mydb</code></pre>
+</div>
+
+<p>
+<strong>Prometheus - Port 9090:</strong>
+در بسیاری از نصب‌های Prometheus، رابط وب و API به‌صورت پیش‌فرض روی این Port در دسترس است.
+</p>
+
+<div class="code-wrapper">
+<div class="code-label">Prometheus</div>
+<pre class="code-block"><code>curl http://192.168.1.10:9090</code></pre>
+</div>
+
+<div class="warning">
+<strong>نکته امنیتی:</strong>
+شماره پورت‌ها پیش‌فرض هستند و ممکن است در تنظیمات واقعی تغییر کرده باشند. همچنین باز بودن یک Port به معنی امن بودن سرویس نیست. سرویس‌های دیتابیس و ابزارهای مدیریتی را بدون نیاز واقعی در معرض اینترنت قرار ندهید.
+</div>
+
+<h2 id="s4">5. فایل /etc/services</h2>
+
+<p>
+در Linux فایلی به نام <strong>/etc/services</strong> وجود دارد که نام سرویس‌های شناخته‌شده و شماره Port و پروتکل مرتبط با آن‌ها را نگهداری می‌کند.
+</p>
+
+<p>
+این فایل به سیستم و برخی برنامه‌ها کمک می‌کند نام یک سرویس را به شماره Port و پروتکل مربوط به آن تبدیل کنند.
+</p>
+
+<p>
+برای مشاهده محتوای فایل:
+</p>
+
+<div class="code-wrapper">
+<div class="code-label">Linux</div>
+<pre class="code-block"><code>cat /etc/services</code></pre>
+</div>
+
+<p>
+برای جست‌وجوی یک سرویس خاص:
+</p>
+
+<div class="code-wrapper">
+<div class="code-label">Linux</div>
+<pre class="code-block"><code>grep -i ssh /etc/services
+grep -i http /etc/services
+grep -i postgresql /etc/services
+grep -i domain /etc/services</code></pre>
+</div>
+
+<p>
+برای مثال، ممکن است در فایل با خطوطی مشابه موارد زیر مواجه شوید:
+</p>
+
+<div class="code-wrapper">
+<div class="code-label">Example /etc/services</div>
+<pre class="code-block"><code>ssh          22/tcp
+domain       53/tcp
+domain       53/udp
+http         80/tcp
+https        443/tcp
+postgresql   5432/tcp</code></pre>
+</div>
+
+<div class="note">
+<strong>توجه:</strong>
+فایل <code>/etc/services</code> فهرست سرویس‌های شناخته‌شده است؛ نه فهرست سرویس‌هایی که هم‌اکنون روی سیستم شما در حال اجرا هستند. برای مشاهده پورت‌های واقعاً فعال باید از ابزارهایی مانند <code>ss</code> استفاده کنید.
+</div>
+
+<h2 id="s5">6. بررسی Portها در Linux</h2>
+
+<p>
+یکی از مهارت‌های مهم در مدیریت سرور Linux این است که بتوانید تشخیص دهید کدام پورت‌ها در حال Listen هستند، چه Processهایی از آن‌ها استفاده می‌کنند و ارتباط‌های شبکه‌ای فعال چه وضعیتی دارند.
+</p>
+
+<h3>6.1 دستور ss</h3>
+
+<p>
+دستور <strong>ss</strong> یکی از ابزارهای اصلی و سریع برای مشاهده Socketها در Linux است. این دستور در بسیاری از توزیع‌های جدید جایگزین رایج ابزار قدیمی netstat شده است.
+</p>
+
+<div class="code-wrapper">
+<div class="code-label">Linux</div>
+<pre class="code-block"><code># نمایش تمام TCP و UDP Listening Ports
+sudo ss -lntup</code></pre>
+</div>
+
+<p>
+معنی گزینه‌ها:
+</p>
+
+<ul>
+<li><strong>-l:</strong> نمایش Socketهایی که در وضعیت Listening هستند.</li>
+<li><strong>-n:</strong> نمایش IP و Port به‌صورت عددی و بدون تبدیل نام.</li>
+<li><strong>-t:</strong> نمایش TCP.</li>
+<li><strong>-u:</strong> نمایش UDP.</li>
+<li><strong>-p:</strong> نمایش Process مرتبط، در صورت داشتن مجوز کافی.</li>
+</ul>
+
+<h3>6.2 مشاهده فقط TCP</h3>
+
+<div class="code-wrapper">
+<div class="code-label">Linux</div>
+<pre class="code-block"><code>sudo ss -lntp</code></pre>
+</div>
+
+<h3>6.3 مشاهده فقط UDP</h3>
+
+<div class="code-wrapper">
+<div class="code-label">Linux</div>
+<pre class="code-block"><code>sudo ss -lnup</code></pre>
+</div>
+
+<h3>6.4 جست‌وجوی یک Port مشخص</h3>
+
+<p>
+برای مثال، اگر می‌خواهید بررسی کنید آیا Port 80 در وضعیت Listening قرار دارد:
+</p>
+
+<div class="code-wrapper">
+<div class="code-label">Linux</div>
+<pre class="code-block"><code>sudo ss -lntp | grep ':80'</code></pre>
+</div>
+
+<p>
+برای بررسی Port 5432:
+</p>
+
+<div class="code-wrapper">
+<div class="code-label">Linux</div>
+<pre class="code-block"><code>sudo ss -lntp | grep ':5432'</code></pre>
+</div>
+
+<h3>6.5 مشاهده ارتباط‌های فعال</h3>
+
+<p>
+برای مشاهده ارتباط‌های TCP فعال:
+</p>
+
+<div class="code-wrapper">
+<div class="code-label">Linux</div>
+<pre class="code-block"><code>sudo ss -tnp</code></pre>
+</div>
+
+<p>
+این دستور برخلاف حالت Listening، ارتباط‌های TCP را نیز نمایش می‌دهد؛ از جمله ارتباط‌هایی که در وضعیت ESTABLISHED قرار دارند.
+</p>
+
+<h3>6.6 مشاهده Processهای استفاده‌کننده از Port</h3>
+
+<p>
+با گزینه <code>-p</code> می‌توان Process مرتبط با Socket را مشاهده کرد. برای دیدن اطلاعات کامل‌تر بهتر است دستور را با دسترسی مناسب اجرا کنید.
+</p>
+
+<div class="code-wrapper">
+<div class="code-label">Linux</div>
+<pre class="code-block"><code>sudo ss -lntup</code></pre>
+</div>
+
+<p>
+برای مثال، ممکن است خروجی نشان دهد که Process مربوط به nginx روی Port 80 در وضعیت Listening قرار دارد.
+</p>
+
+<h3>6.7 استفاده از lsof</h3>
+
+<p>
+ابزار <strong>lsof</strong> می‌تواند فایل‌ها و منابع بازشده توسط Processها، از جمله Network Socketها را نمایش دهد.
+</p>
+
+<p>
+در صورت نصب نبودن:
+</p>
+
+<div class="code-wrapper">
+<div class="code-label">Ubuntu</div>
+<pre class="code-block"><code>sudo apt update
+sudo apt install lsof -y</code></pre>
+</div>
+
+<p>
+برای مشاهده Process استفاده‌کننده از Port 80:
+</p>
+
+<div class="code-wrapper">
+<div class="code-label">Linux</div>
+<pre class="code-block"><code>sudo lsof -i :80</code></pre>
+</div>
+
+<p>
+برای مشاهده تمام ارتباط‌های شبکه‌ای:
+</p>
+
+<div class="code-wrapper">
+<div class="code-label">Linux</div>
+<pre class="code-block"><code>sudo lsof -i -n -P</code></pre>
+</div>
+
+<h3>6.8 ابزار netstat</h3>
+
+<p>
+ابزار netstat در بسته net-tools قرار دارد و هنوز در بعضی محیط‌ها استفاده می‌شود؛ اما در سیستم‌های جدید معمولاً ss انتخاب مناسب‌تری است.
+</p>
+
+<div class="code-wrapper">
+<div class="code-label">Ubuntu</div>
+<pre class="code-block"><code>sudo apt install net-tools -y
+
+# نمایش پورت‌های در حال Listen
+sudo netstat -tulnp</code></pre>
+</div>
+
+<table class="command-table">
+<thead>
+<tr>
+<th>ابزار</th>
+<th>کاربرد</th>
+</tr>
+</thead>
+<tbody>
+<tr><td><code>ss</code></td><td>بررسی Socketها و ارتباط‌های شبکه</td></tr>
+<tr><td><code>lsof</code></td><td>شناسایی Processهای استفاده‌کننده از Port</td></tr>
+<tr><td><code>netstat</code></td><td>ابزار قدیمی بررسی وضعیت شبکه</td></tr>
+<tr><td><code>nc</code></td><td>تست ارتباط TCP و UDP</td></tr>
+<tr><td><code>tcpdump</code></td><td>مشاهده Packetهای شبکه</td></tr>
+</tbody>
+</table>
+
+<h2 id="s6">7. Firewall و مدیریت دسترسی پورت‌ها</h2>
+
+<p>
+یکی از نکات مهم در مدیریت سرور این است که <strong>Listening بودن یک Port</strong> با <strong>مجاز بودن دسترسی به آن از طریق Firewall</strong> دو مفهوم متفاوت هستند.
+</p>
+
+<p>
+فرض کنید یک Web Server روی Port 80 در حال اجرا است. اگر Firewall ترافیک ورودی این Port را مسدود کند، کاربران شبکه ممکن است نتوانند به وب‌سایت دسترسی پیدا کنند؛ حتی اگر سرویس در وضعیت Listening باشد.
+</p>
+
+<p>
+به‌طور کلی برای دسترسی موفق به یک سرویس باید موارد زیر درست باشند:
+</p>
+
+<ol>
+<li>سرویس روی سرور اجرا شده باشد.</li>
+<li>سرویس روی IP و Port مناسب Listen کند.</li>
+<li>مسیر شبکه بین Client و Server برقرار باشد.</li>
+<li>Firewall و Security Policyها اجازه عبور ترافیک را بدهند.</li>
+<li>تنظیمات خود برنامه و احراز هویت مشکلی نداشته باشند.</li>
+</ol>
+
+<h3>7.1 مدیریت Firewall با UFW</h3>
+
+<p>
+UFW یک ابزار ساده برای مدیریت Firewall در Ubuntu است.
+</p>
+
+<p>
+برای مشاهده وضعیت:
+</p>
+
+<div class="code-wrapper">
+<div class="code-label">Ubuntu</div>
+<pre class="code-block"><code>sudo ufw status</code></pre>
+</div>
+
+<p>
+برای فعال کردن Firewall:
+</p>
+
+<div class="code-wrapper">
+<div class="code-label">Ubuntu</div>
+<pre class="code-block"><code>sudo ufw enable</code></pre>
+</div>
+
+<div class="warning">
+<strong>هشدار مهم:</strong>
+اگر از راه دور و از طریق SSH به سرور متصل هستید، قبل از فعال کردن Firewall حتماً دسترسی SSH را مجاز کنید؛ در غیر این صورت ممکن است ارتباط مدیریتی خود را از دست بدهید.
+</div>
+
+<p>
+اجازه دسترسی به SSH:
+</p>
+
+<div class="code-wrapper">
+<div class="code-label">Ubuntu</div>
+<pre class="code-block"><code>sudo ufw allow 22/tcp</code></pre>
+</div>
+
+<p>
+اجازه دسترسی به HTTP و HTTPS:
+</p>
+
+<div class="code-wrapper">
+<div class="code-label">Ubuntu</div>
+<pre class="code-block"><code>sudo ufw allow 80/tcp
+sudo ufw allow 443/tcp</code></pre>
+</div>
+
+<p>
+اجازه دسترسی به یک Port مشخص، مثلاً PostgreSQL:
+</p>
+
+<div class="code-wrapper">
+<div class="code-label">Ubuntu</div>
+<pre class="code-block"><code>sudo ufw allow 5432/tcp</code></pre>
+</div>
+
+<p>
+حذف یک قانون:
+</p>
+
+<div class="code-wrapper">
+<div class="code-label">Ubuntu</div>
+<pre class="code-block"><code>sudo ufw delete allow 5432/tcp</code></pre>
+</div>
+
+<p>
+مشاهده قوانین همراه با شماره:
+</p>
+
+<div class="code-wrapper">
+<div class="code-label">Ubuntu</div>
+<pre class="code-block"><code>sudo ufw status numbered</code></pre>
+</div>
+
+<h3>7.2 محدود کردن دسترسی به یک IP مشخص</h3>
+
+<p>
+در محیط‌های سازمانی بهتر است سرویس‌های حساس فقط از IPهای موردنیاز قابل دسترسی باشند.
+</p>
+
+<p>
+برای مثال، اجازه دسترسی به Port 5432 فقط از IP زیر:
+</p>
+
+<div class="code-wrapper">
+<div class="code-label">Ubuntu</div>
+<pre class="code-block"><code>sudo ufw allow from 192.168.1.50 to any port 5432 proto tcp</code></pre>
+</div>
+
+<p>
+در این مثال فقط سیستم با IP برابر 192.168.1.50 اجازه دسترسی به Port مربوط به PostgreSQL را خواهد داشت؛ البته سایر لایه‌های شبکه و تنظیمات خود PostgreSQL نیز باید اجازه اتصال بدهند.
+</p>
+
+<div class="note">
+<strong>نکته امنیتی:</strong>
+باز کردن پورت دیتابیس برای تمام IPها، مخصوصاً در سرورهای متصل به اینترنت، ریسک امنیتی بالایی دارد. دسترسی را تا حد امکان به شبکه یا سیستم‌های موردنیاز محدود کنید.
+</div>
+
+<h2 id="s7">8. تفاوت Port، Socket و Service</h2>
+
+<p>
+این سه اصطلاح در مدیریت Linux و Troubleshooting زیاد استفاده می‌شوند؛ اما معنی یکسانی ندارند.
+</p>
+
+<h3>Port</h3>
+
+<p>
+Port یک شماره منطقی در پروتکل TCP یا UDP است که برای شناسایی Endpoint ارتباطی در سیستم‌عامل استفاده می‌شود.
+</p>
+
+<h3>Socket</h3>
+
+<p>
+Socket یک Endpoint ارتباطی در سیستم‌عامل است. در ارتباط‌های شبکه‌ای، Socket معمولاً با اطلاعاتی مانند پروتکل، IP و Port شناخته می‌شود.
+</p>
+
+<p>
+برای مثال:
+</p>
+
+<div class="code-wrapper">
+<div class="code-label">Socket Example</div>
+<pre class="code-block"><code>TCP 192.168.1.10:443</code></pre>
+</div>
+
+<h3>Service</h3>
+
+<p>
+Service یا سرویس، برنامه‌ای است که یک قابلیت مشخص ارائه می‌دهد؛ برای مثال nginx یک Web Server است و PostgreSQL یک Database Server.
+</p>
+
+<p>
+یک Service ممکن است یک یا چند Socket ایجاد کند و روی یک یا چند Port به درخواست‌ها پاسخ دهد.
+</p>
+
+<table class="command-table">
+<thead>
+<tr>
+<th>اصطلاح</th>
+<th>مفهوم</th>
+<th>مثال</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Port</td>
+<td>شماره ارتباطی</td>
+<td>443</td>
+</tr>
+<tr>
+<td>Socket</td>
+<td>Endpoint ارتباطی</td>
+<td>TCP :443</td>
+</tr>
+<tr>
+<td>Service</td>
+<td>برنامه ارائه‌دهنده قابلیت</td>
+<td>nginx</td>
+</tr>
+</tbody>
+</table>
+
+<h3>آیا هر Port فقط یک Service دارد؟</h3>
+
+<p>
+در یک آدرس IP و برای یک پروتکل مشخص، معمولاً نمی‌توان دو برنامه مستقل را به‌طور هم‌زمان روی همان IP و Port یکسان Bind کرد؛ مگر اینکه از قابلیت‌هایی مانند Socket Sharing یا معماری‌های خاص استفاده شده باشد.
+</p>
+
+<p>
+اما چند سرویس می‌توانند روی IPهای متفاوت یا Portهای متفاوت فعالیت کنند. همچنین یک برنامه می‌تواند روی چند IP یا چند Port مختلف Listen کند.
+</p>
+
+<h2 id="s8">9. Troubleshooting پورت‌ها</h2>
+
+<p>
+یکی از کاربردهای اصلی شناخت Portها، پیدا کردن علت عدم دسترسی به سرویس‌هاست.
+</p>
+
+<p>
+فرض کنید یک Application نمی‌تواند به PostgreSQL متصل شود. برای بررسی مشکل باید مرحله‌به‌مرحله جلو بروید و فقط به یک دستور اکتفا نکنید.
+</p>
+
+<h3>مرحله اول: بررسی IP و Network Interface</h3>
+
+<div class="code-wrapper">
+<div class="code-label">Linux</div>
+<pre class="code-block"><code>ip addr</code></pre>
+</div>
+
+<p>
+بررسی کنید کارت شبکه فعال باشد و IP موردانتظار روی آن تنظیم شده باشد.
+</p>
+
+<h3>مرحله دوم: بررسی Routing</h3>
+
+<div class="code-wrapper">
+<div class="code-label">Linux</div>
+<pre class="code-block"><code>ip route</code></pre>
+</div>
+
+<p>
+مطمئن شوید مسیر مناسبی برای رسیدن به شبکه مقصد وجود دارد.
+</p>
+
+<h3>مرحله سوم: بررسی Listening Port</h3>
+
+<div class="code-wrapper">
+<div class="code-label">Linux</div>
+<pre class="code-block"><code>sudo ss -lntup</code></pre>
+</div>
+
+<p>
+بررسی کنید سرویس موردنظر روی Port موردنیاز در حال Listen باشد.
+</p>
+
+<h3>مرحله چهارم: تست ارتباط TCP</h3>
+
+<p>
+ابزار netcat یا nc می‌تواند برای تست برقراری ارتباط TCP استفاده شود.
+</p>
+
+<p>
+برای مثال، تست دسترسی به PostgreSQL:
+</p>
+
+<div class="code-wrapper">
+<div class="code-label">Linux</div>
+<pre class="code-block"><code>nc -vz 192.168.1.20 5432</code></pre>
+</div>
+
+<p>
+اگر اتصال TCP برقرار شود، معمولاً پیام موفقیت نمایش داده می‌شود. اگر اتصال رد شود یا Timeout رخ دهد، باید وضعیت سرویس، Firewall، مسیر شبکه و تنظیمات مقصد را بررسی کنید.
+</p>
+
+<h3>مرحله پنجم: تست DNS</h3>
+
+<p>
+اگر به‌جای IP از نام دامنه استفاده می‌کنید، ابتدا مطمئن شوید نام دامنه به IP صحیح تبدیل می‌شود.
+</p>
+
+<div class="code-wrapper">
+<div class="code-label">Linux</div>
+<pre class="code-block"><code>dig example.com
+
+# بررسی سرور DNS مشخص
+dig @1.1.1.1 example.com</code></pre>
+</div>
+
+<h3>مرحله ششم: بررسی Packetها با tcpdump</h3>
+
+<p>
+گاهی لازم است بررسی کنیم آیا Packet واقعاً به سرور می‌رسد یا خیر. برای این کار می‌توان از tcpdump استفاده کرد.
+</p>
+
+<p>
+نصب ابزار:
+</p>
+
+<div class="code-wrapper">
+<div class="code-label">Ubuntu</div>
+<pre class="code-block"><code>sudo apt update
+sudo apt install tcpdump -y</code></pre>
+</div>
+
+<p>
+مشاهده ترافیک TCP روی Port 5432:
+</p>
+
+<div class="code-wrapper">
+<div class="code-label">Linux</div>
+<pre class="code-block"><code>sudo tcpdump -nn -i any 'tcp port 5432'</code></pre>
+</div>
+
+<p>
+مشاهده ترافیک UDP روی Port 53:
+</p>
+
+<div class="code-wrapper">
+<div class="code-label">Linux</div>
+<pre class="code-block"><code>sudo tcpdump -nn -i any 'udp port 53'</code></pre>
+</div>
+
+<p>
+با این روش می‌توانید Packetهای ورودی و خروجی مرتبط با Port موردنظر را مشاهده کنید.
+</p>
+
+<div class="warning">
+<strong>نکته مهم درباره Ping:</strong>
+دستور ping از ICMP استفاده می‌کند و تست TCP یا UDP Port نیست. بنابراین موفق بودن Ping به معنی باز بودن Port 443 نیست و ناموفق بودن Ping نیز لزوماً به معنی قطع بودن سرویس نیست.
+</div>
+
+<h3>معنی چند وضعیت رایج TCP</h3>
+
+<table class="command-table">
+<thead>
+<tr>
+<th>State</th>
+<th>مفهوم</th>
+</tr>
+</thead>
+<tbody>
+<tr><td>LISTEN</td><td>برنامه منتظر دریافت اتصال ورودی است.</td></tr>
+<tr><td>ESTABLISHED</td><td>ارتباط TCP برقرار است.</td></tr>
+<tr><td>TIME-WAIT</td><td>Socket در مرحله انتظار پس از بسته‌شدن ارتباط قرار دارد.</td></tr>
+<tr><td>CLOSE-WAIT</td><td>طرف مقابل ارتباط را بسته و برنامه محلی هنوز Socket را نبسته است.</td></tr>
+<tr><td>SYN-SENT</td><td>درخواست آغاز ارتباط TCP ارسال شده است.</td></tr>
+<tr><td>SYN-RECV</td><td>سرور درخواست شروع ارتباط را دریافت کرده و در انتظار تکمیل Handshake است.</td></tr>
+</tbody>
+</table>
+
+<p>
+وجود تعداد زیادی Socket در وضعیت TIME-WAIT لزوماً به معنی خرابی نیست؛ این وضعیت بخشی طبیعی از چرخه ارتباط TCP است. اما تعداد زیاد CLOSE-WAIT می‌تواند نشانه این باشد که برنامه، Socketهای خود را به‌درستی نمی‌بندد.
+</p>
+
+<h2 id="lab">10. 🧪 Lab عملی: کار با Portها در Ubuntu</h2>
+
+<div class="exercise">
+
+<h3>هدف آزمایش</h3>
+
+<p>
+در این آزمایش یک Web Server ساده اجرا می‌کنیم، Port مربوط به آن را شناسایی می‌کنیم، ارتباط را تست می‌کنیم و سپس سرویس را متوقف می‌کنیم.
+</p>
+
+<p>
+این تمرین به شما نشان می‌دهد که یک سرویس چگونه روی Port مشخصی Listen می‌کند و چطور می‌توان وضعیت آن را در Linux بررسی کرد.
+</p>
+
+<h3>مرحله 1: بررسی وضعیت اولیه سیستم</h3>
+
+<p>
+ابتدا وضعیت IP و پورت‌های در حال Listen را مشاهده کنید.
+</p>
+
+<div class="code-wrapper">
+<div class="code-label">Ubuntu</div>
+<pre class="code-block"><code>ip addr
 ip route
-ss -lntup
-ping -c 4 1.1.1.1
-curl -I https://example.com</code></pre></div><p>اگر دستوری خطا داد، متن خطا را ثبت کنید و مشخص کنید مشکل احتمالاً در کدام بخش است: Interface/IP، Routing، DNS، Transport، TLS یا Application.</p></div><h2 id="cheat">📋 Cheat Sheet</h2><table class="command-table"><thead><tr><th>مفهوم</th><th>نکته</th></tr></thead><tbody><tr><td>ip addr</td><td>IP و Interface</td></tr><tr><td>ip route</td><td>Routing Table</td></tr><tr><td>ss -lntup</td><td>Listening Socketها</td></tr><tr><td>ping</td><td>ICMP Reachability</td></tr><tr><td>traceroute</td><td>مسیر تقریبی</td></tr><tr><td>dig</td><td>DNS Query</td></tr><tr><td>curl -v</td><td>HTTP/TLS Troubleshooting</td></tr><tr><td>tcpdump</td><td>Packet Capture</td></tr></tbody></table><h2 id="learn">🎯 چه چیزی یاد گرفتیم؟</h2><ul><li>مفهوم و اجزای اصلی این مبحث را شناختیم.</li><li>یک روش عملی برای مشاهده یا Troubleshooting آن در Linux یاد گرفتیم.</li><li>ارتباط آن با DevOps، Cloud، Server و Monitoring را درک کردیم.</li></ul><div class="note"><strong>نکته DevOps:</strong> این مبحث را فقط حفظ نکنید. در Lab خود خروجی واقعی Linux را با مدل ذهنی Networking مقایسه کنید؛ این کار بعدها در Docker، Kubernetes، Cloud و Incident Troubleshooting بسیار ارزشمند است.</div></article>
+sudo ss -lntup</code></pre>
+</div>
+
+<h3>مرحله 2: اجرای یک Web Server ساده</h3>
+
+<p>
+Python در بسیاری از توزیع‌های Ubuntu در دسترس است. با دستور زیر یک HTTP Server ساده روی Port 8000 اجرا کنید.
+</p>
+
+<div class="code-wrapper">
+<div class="code-label">Terminal 1</div>
+<pre class="code-block"><code>mkdir ~/port-lab
+cd ~/port-lab
+
+echo "Hello from Z.DevOps Lab" > index.html
+
+python3 -m http.server 8000 --bind 0.0.0.0</code></pre>
+</div>
+
+<p>
+در این مرحله ترمینال باز می‌ماند؛ زیرا Web Server در حال اجرا است.
+</p>
+
+<h3>مرحله 3: بررسی Port 8000</h3>
+
+<p>
+یک Terminal جدید باز کنید و دستور زیر را اجرا کنید:
+</p>
+
+<div class="code-wrapper">
+<div class="code-label">Terminal 2</div>
+<pre class="code-block"><code>sudo ss -lntp | grep ':8000'</code></pre>
+</div>
+
+<p>
+باید مشاهده کنید که یک Process مربوط به Python روی Port 8000 در وضعیت Listening قرار دارد.
+</p>
+
+<h3>مرحله 4: تست ارتباط با Server</h3>
+
+<p>
+در همان Terminal دوم، با curl به Web Server درخواست ارسال کنید:
+</p>
+
+<div class="code-wrapper">
+<div class="code-label">Terminal 2</div>
+<pre class="code-block"><code>curl http://127.0.0.1:8000</code></pre>
+</div>
+
+<p>
+خروجی موردانتظار:
+</p>
+
+<div class="code-wrapper">
+<div class="code-label">Expected Output</div>
+<pre class="code-block"><code>Hello from Z.DevOps Lab</code></pre>
+</div>
+
+<p>
+همچنین می‌توانید Headerهای HTTP را مشاهده کنید:
+</p>
+
+<div class="code-wrapper">
+<div class="code-label">Terminal 2</div>
+<pre class="code-block"><code>curl -I http://127.0.0.1:8000</code></pre>
+</div>
+
+<h3>مرحله 5: شناسایی Process</h3>
+
+<p>
+برای مشاهده Process استفاده‌کننده از Port 8000:
+</p>
+
+<div class="code-wrapper">
+<div class="code-label">Terminal 2</div>
+<pre class="code-block"><code>sudo lsof -i :8000</code></pre>
+</div>
+
+<h3>مرحله 6: تست از سیستم دیگر</h3>
+
+<p>
+اگر Ubuntu شما در ماشین مجازی یا یک سیستم دیگر قرار دارد، ابتدا IP آن را پیدا کنید:
+</p>
+
+<div class="code-wrapper">
+<div class="code-label">Terminal 2</div>
+<pre class="code-block"><code>ip -4 addr</code></pre>
+</div>
+
+<p>
+سپس از یک سیستم دیگر در همان شبکه، آدرس زیر را تست کنید:
+</p>
+
+<div class="code-wrapper">
+<div class="code-label">Client</div>
+<pre class="code-block"><code>curl http://SERVER_IP:8000</code></pre>
+</div>
+
+<p>
+به‌جای SERVER_IP، آدرس واقعی Ubuntu را قرار دهید. اگر اتصال برقرار نشد، تنظیمات Firewall، شبکه ماشین مجازی و نحوه Bind شدن سرویس را بررسی کنید.
+</p>
+
+<h3>مرحله 7: متوقف کردن سرویس</h3>
+
+<p>
+به Terminal اول برگردید و کلیدهای Ctrl + C را فشار دهید.
+</p>
+
+<p>
+حالا دوباره وضعیت Port را بررسی کنید:
+</p>
+
+<div class="code-wrapper">
+<div class="code-label">Terminal 2</div>
+<pre class="code-block"><code>sudo ss -lntp | grep ':8000'</code></pre>
+</div>
+
+<p>
+در حالت عادی دیگر نباید Listener مربوط به Web Server آزمایش را مشاهده کنید.
+</p>
+
+<h3>نتیجه آزمایش</h3>
+
+<ul>
+<li>یک Web Server روی Port 8000 اجرا کردید.</li>
+<li>با دستور ss پورت Listening را شناسایی کردید.</li>
+<li>با curl به سرویس درخواست ارسال کردید.</li>
+<li>با lsof Process استفاده‌کننده از Port را پیدا کردید.</li>
+<li>سرویس را متوقف کردید و وضعیت Port را دوباره بررسی کردید.</li>
+</ul>
+
+</div>
+
+<div class="exercise">
+
+<h3>آزمایش تکمیلی: بررسی ارتباط TCP</h3>
+
+<p>
+در این تمرین می‌خواهیم از یک Port برای تست ارتباط TCP استفاده کنیم.
+</p>
+
+<p>
+در Terminal اول اجرا کنید:
+</p>
+
+<div class="code-wrapper">
+<div class="code-label">Terminal 1</div>
+<pre class="code-block"><code>nc -l 9000</code></pre>
+</div>
+
+<p>
+اگر دستور بالا روی نسخه netcat شما پشتیبانی نشد، راهنمای همان نسخه را با <code>nc -h</code> بررسی کنید.
+</p>
+
+<p>
+در Terminal دوم:
+</p>
+
+<div class="code-wrapper">
+<div class="code-label">Terminal 2</div>
+<pre class="code-block"><code>nc -vz 127.0.0.1 9000</code></pre>
+</div>
+
+<p>
+در صورت موفقیت، اتصال TCP به Port 9000 برقرار می‌شود. برای ارسال متن نیز در Terminal دوم دستور زیر را اجرا کنید:
+</p>
+
+<div class="code-wrapper">
+<div class="code-label">Terminal 2</div>
+<pre class="code-block"><code>nc 127.0.0.1 9000</code></pre>
+</div>
+
+<p>
+هر متنی که در Terminal دوم بنویسید باید در Terminal اول نمایش داده شود. برای پایان دادن به ارتباط از Ctrl + C استفاده کنید.
+</p>
+
+</div>
+
+<div class="exercise">
+
+<h3>سؤالات تمرینی</h3>
+
+<ol>
+<li>اگر سرویس nginx روی Port 80 اجرا شده باشد، با چه دستوری می‌توانید آن را پیدا کنید؟</li>
+<li>چطور تشخیص می‌دهید یک Port مربوط به TCP است یا UDP؟</li>
+<li>اگر یک Port در وضعیت Listening باشد ولی Client نتواند به آن وصل شود، چه مواردی را بررسی می‌کنید؟</li>
+<li>تفاوت دستور <code>ss -lntp</code> با <code>ss -tnp</code> چیست؟</li>
+<li>چرا موفق بودن Ping تضمین نمی‌کند که Port 443 باز باشد؟</li>
+<li>چرا نباید Port دیتابیس را بدون محدودیت در اینترنت باز بگذاریم؟</li>
+</ol>
+
+</div>
+
+<h2 id="cheat">11. 📋 Cheat Sheet</h2>
+
+<table class="command-table">
+<thead>
+<tr>
+<th>دستور</th>
+<th>کاربرد</th>
+</tr>
+</thead>
+<tbody>
+<tr><td><code>ip addr</code></td><td>مشاهده IP و Network Interface</td></tr>
+<tr><td><code>ip route</code></td><td>مشاهده Routing Table</td></tr>
+<tr><td><code>ss -lntup</code></td><td>مشاهده TCP و UDP Listening Ports</td></tr>
+<tr><td><code>ss -lntp</code></td><td>مشاهده TCP Listening Ports</td></tr>
+<tr><td><code>ss -lnup</code></td><td>مشاهده UDP Listening Ports</td></tr>
+<tr><td><code>ss -tnp</code></td><td>مشاهده TCP Connections</td></tr>
+<tr><td><code>sudo lsof -i :80</code></td><td>شناسایی Process روی Port 80</td></tr>
+<tr><td><code>sudo netstat -tulnp</code></td><td>مشاهده پورت‌ها با netstat</td></tr>
+<tr><td><code>nc -vz IP PORT</code></td><td>تست اتصال TCP</td></tr>
+<tr><td><code>sudo ufw status</code></td><td>بررسی وضعیت Firewall</td></tr>
+<tr><td><code>sudo ufw allow 443/tcp</code></td><td>اجازه دسترسی TCP به Port 443</td></tr>
+<tr><td><code>dig example.com</code></td><td>بررسی DNS</td></tr>
+<tr><td><code>curl -v URL</code></td><td>بررسی جزئیات ارتباط HTTP/TLS</td></tr>
+<tr><td><code>sudo tcpdump -nn -i any</code></td><td>مشاهده Packetهای شبکه</td></tr>
+<tr><td><code>cat /etc/services</code></td><td>مشاهده نام سرویس‌ها و Portها</td></tr>
+<tr><td><code>cat /proc/sys/net/ipv4/ip_local_port_range</code></td><td>مشاهده محدوده Ephemeral Port در Linux</td></tr>
+</tbody>
+</table>
+
+<h2 id="learn">12. 🎯 چه چیزی یاد گرفتیم؟</h2>
+
+<p>
+در این مقاله با مفهوم Port و کاربرد آن در شبکه و سیستم‌عامل Linux آشنا شدیم. همچنین یاد گرفتیم چطور وضعیت پورت‌ها و سرویس‌های فعال را بررسی کنیم.
+</p>
+
+<ul>
+<li>Port چیست و چه نقشی در ارتباط شبکه‌ای دارد؟</li>
+<li>محدوده‌های Well-Known، Registered و Dynamic چه تفاوتی دارند؟</li>
+<li>چرا TCP و UDP فضای Port مستقل دارند؟</li>
+<li>پورت‌های رایج سرویس‌هایی مانند SSH، HTTP، HTTPS و PostgreSQL کدام‌اند؟</li>
+<li>چطور با ss، lsof و netstat پورت‌های فعال را شناسایی کنیم؟</li>
+<li>چطور با UFW دسترسی به Portها را مدیریت کنیم؟</li>
+<li>چطور با nc و tcpdump مشکلات ارتباطی را بررسی کنیم؟</li>
+<li>تفاوت Listening Port، Socket و Service چیست؟</li>
+</ul>
+
+<div class="note">
+<strong>نکته DevOps:</strong>
+شناخت Portها یکی از پایه‌های اصلی مدیریت زیرساخت است. در Docker باید Port Mapping را درک کنید، در Kubernetes با Service و TargetPort سروکار دارید، در Cloud باید Security Groupها را تنظیم کنید و در Monitoring باید دسترسی سرویس‌ها را بررسی کنید. تسلط بر این مفاهیم، Troubleshooting مشکلات شبکه را بسیار ساده‌تر می‌کند.
+</div>
+
+</article>
+
 <div class="article-footer">
 <a href="tcp-vs-udp.html" class="btn btn-secondary">← مقاله قبلی</a>
 <a href="../index.html" class="btn btn-secondary">بازگشت به مقالات</a>
 <a href="../../index.html" class="btn btn-primary">صفحه اصلی →</a>
 <a href="listening-ports.html" class="btn btn-primary">مقاله بعدی →</a>
 </div>
-</div></section></main>
-<footer><div class="container"><p>© 2026 Z.DevOps — Built while learning DevOps.</p><div class="social-links"><a href="../../index.html">Home</a></div></div></footer>
-</body></html>
+
+</div>
+</section>
+</main>
+
+<footer>
+<div class="container">
+<p>© 2026 Z.DevOps — Built while learning DevOps.</p>
+<div class="social-links">
+<a href="../../index.html">Home</a>
+</div>
+</div>
+</footer>
+
+</body>
+</html>
