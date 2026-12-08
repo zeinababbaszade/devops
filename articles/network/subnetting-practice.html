@@ -3,8 +3,8 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<meta name="description" content="آموزش کامل Subnetting Practice برای مسیر DevOps و Networking.">
-<meta name="keywords" content="Subnetting Practice, Networking, Linux, DevOps">
+<meta name="description" content="آموزش کامل Subnetting Practice برای مسیر DevOps و Networking؛ شامل Block Size، محاسبه Subnetهای /25 تا /28، VLSM و تمرین‌های عملی.">
+<meta name="keywords" content="Subnetting Practice, Block Size, VLSM, IPv4, Networking, Linux, DevOps">
 <title>Subnetting Practice | Z.DevOps</title>
 <link rel="stylesheet" href="../../style.css">
 <style>.article-wrapper{max-width:900px;margin:auto}
@@ -52,16 +52,239 @@
 <header class="article-header">
 <div class="badge">NETWORKING · DEVOPS</div>
 <h1>Subnetting Practice</h1>
-<p class="article-subtitle">آموزش عمیق و عملی Subnetting Practice با مثال‌های واقعی Linux، Troubleshooting و کاربردهای DevOps.</p>
+<p class="article-subtitle">آموزش عمیق و عملی Subnetting؛ از محاسبه Block Size و تقسیم شبکه به /25 تا /28 تا طراحی VLSM و بررسی نتیجه در Linux.</p>
 <div class="article-meta">📅 September 2026 &nbsp; · &nbsp; ⏱ Beginner → Intermediate &nbsp; · &nbsp; 🌐 Networking</div>
 </header>
-<div class="toc"><h3>📚 فهرست مطالب</h3><ol><li><a href="#s0">Block Size</a></li><li><a href="#s1">/25</a></li><li><a href="#s2">/26</a></li><li><a href="#s3">/27</a></li><li><a href="#s4">/28</a></li><li><a href="#s5">VLSM</a></li><li><a href="#s6">حل نمونه</a></li>
-<li><a href="#lab">Lab عملی</a></li><li><a href="#cheat">Cheat Sheet</a></li><li><a href="#learn">چه چیزی یاد گرفتیم؟</a></li></ol></div>
-<article class="article-body"><h2 id="s0">Block Size</h2><p>در Octet غیرکامل، Block Size معمولاً 256 منهای مقدار Mask همان Octet است.</p><h2 id="s1">/25</h2><p>در یک /24، دو /25 داریم: شروع .0 و .128.</p><h2 id="s2">/26</h2><p>چهار Subnet با شروع .0، .64، .128 و .192.</p><h2 id="s3">/27</h2><p>Block Size=32 و شروع‌ها .0، .32، .64، .96، .128، .160، .192، .224.</p><h2 id="s4">/28</h2><p>Block Size=16 و یک /24 شامل 16 Subnet از /28 است.</p><h2 id="s5">VLSM</h2><p>در VLSM ابتدا نیازهای بزرگ‌تر را تخصیص می‌دهیم و سپس فضاهای باقی‌مانده را به Subnetهای کوچک‌تر تقسیم می‌کنیم.</p><h2 id="s6">حل نمونه</h2><p>192.168.10.70/26 → Network=.64، Broadcast=.127، Host=.65-.126.</p><div class="code-wrapper"><div class="code-label">Example</div><pre class="code-block"><code>ipcalc 192.168.10.70/26</code></pre></div><h2 id="lab">🧪 Lab عملی</h2><div class="exercise"><h3>تمرین مرحله‌ای</h3><p>در Ubuntu این دستورات را اجرا کنید و برای هر خروجی یک جمله توضیح بنویسید. هدف، فهمیدن رابطه بین تئوری و وضعیت واقعی سیستم است.</p><div class="code-wrapper"><div class="code-label">Ubuntu</div><pre class="code-block"><code>ip addr
+
+<div class="toc"><h3>📚 فهرست مطالب</h3><ol>
+<li><a href="#s0">مبانی Subnetting و Block Size</a></li>
+<li><a href="#s1">تقسیم شبکه به /25</a></li>
+<li><a href="#s2">تقسیم شبکه به /26</a></li>
+<li><a href="#s3">تقسیم شبکه به /27</a></li>
+<li><a href="#s4">تقسیم شبکه به /28</a></li>
+<li><a href="#s5">VLSM</a></li>
+<li><a href="#s6">حل نمونه مرحله‌به‌مرحله</a></li>
+<li><a href="#s7">روش بررسی پاسخ‌ها</a></li>
+<li><a href="#lab">Lab عملی</a></li>
+<li><a href="#cheat">Cheat Sheet</a></li>
+<li><a href="#learn">چه چیزی یاد گرفتیم؟</a></li>
+</ol></div>
+
+<article class="article-body">
+
+<h2 id="s0">مبانی Subnetting و Block Size</h2>
+<p>Subnetting یعنی تقسیم یک شبکه IP بزرگ‌تر به چند شبکه کوچک‌تر. این کار کمک می‌کند آدرس‌ها را متناسب با نیاز دستگاه‌ها تخصیص دهیم، Broadcast Domainها را جدا کنیم و طراحی شبکه را ساده‌تر مدیریت کنیم.</p>
+<p>در IPv4، طول آدرس 32 بیت است. Prefix Length مشخص می‌کند چند بیت برای بخش Network در نظر گرفته می‌شود. برای مثال، در <code>192.168.10.0/26</code>، تعداد 26 بیت متعلق به شبکه و 6 بیت متعلق به Host است.</p>
+<p>برای یک Subnet معمولی IPv4، تعداد کل آدرس‌ها از رابطه زیر به دست می‌آید:</p>
+<div class="code-wrapper"><div class="code-label">Formula</div><pre class="code-block"><code>Total addresses = 2^(32 - prefix)</code></pre></div>
+<p>در Subnetهای معمول، معمولاً آدرس Network و Broadcast قابل تخصیص به Host نیستند؛ بنابراین تعداد Hostهای قابل استفاده برابر است با تعداد کل آدرس‌ها منهای 2. این قاعده برای /31 و /32 استثنا دارد.</p>
+
+<h3>Subnet Mask و Block Size</h3>
+<p>برای Prefixهایی که مرز Subnet در یک Octet غیرکامل قرار دارد، Block Size را می‌توان از رابطه زیر محاسبه کرد:</p>
+<div class="code-wrapper"><div class="code-label">Formula</div><pre class="code-block"><code>Block Size = 256 - Mask value in the interesting octet</code></pre></div>
+<p>Octet غیرکامل، اکتتی از Subnet Mask است که مقدار آن نه 0 و نه 255 است. برای مثال، Mask مربوط به /26 برابر <code>255.255.255.192</code> است؛ پس Octet موردنظر 192 و Block Size برابر 64 خواهد بود.</p>
+<table class="command-table"><thead><tr><th>Prefix</th><th>Subnet Mask</th><th>Block Size</th><th>کل آدرس‌ها</th><th>Host معمول</th></tr></thead><tbody>
+<tr><td>/24</td><td><code>255.255.255.0</code></td><td>256 در اکتت آخر</td><td>256</td><td>254</td></tr>
+<tr><td>/25</td><td><code>255.255.255.128</code></td><td>128</td><td>128</td><td>126</td></tr>
+<tr><td>/26</td><td><code>255.255.255.192</code></td><td>64</td><td>64</td><td>62</td></tr>
+<tr><td>/27</td><td><code>255.255.255.224</code></td><td>32</td><td>32</td><td>30</td></tr>
+<tr><td>/28</td><td><code>255.255.255.240</code></td><td>16</td><td>16</td><td>14</td></tr>
+<tr><td>/29</td><td><code>255.255.255.248</code></td><td>8</td><td>8</td><td>6</td></tr>
+<tr><td>/30</td><td><code>255.255.255.252</code></td><td>4</td><td>4</td><td>2</td></tr>
+</tbody></table>
+<div class="note"><strong>روش سریع:</strong> وقتی Block Size را پیدا کردید، مضرب‌های آن را در Octet مربوطه بنویسید. عدد IP داخل یکی از این بازه‌ها قرار می‌گیرد؛ ابتدای بازه Network و انتهای آن Broadcast است.</div>
+
+<h2 id="s1">تقسیم شبکه به /25</h2>
+<p>اگر یک شبکه <code>192.168.10.0/24</code> را به /25 تقسیم کنیم، هر Subnet دارای 128 آدرس خواهد بود. بنابراین یک /24 به دو Subnet /25 تقسیم می‌شود.</p>
+<p>Block Size برابر 128 است؛ پس شروع Subnetها در اکتت آخر 0 و 128 خواهد بود.</p>
+<table class="command-table"><thead><tr><th>Subnet</th><th>Network</th><th>Host Range</th><th>Broadcast</th></tr></thead><tbody>
+<tr><td>اول</td><td><code>192.168.10.0/25</code></td><td><code>192.168.10.1 - 192.168.10.126</code></td><td><code>192.168.10.127</code></td></tr>
+<tr><td>دوم</td><td><code>192.168.10.128/25</code></td><td><code>192.168.10.129 - 192.168.10.254</code></td><td><code>192.168.10.255</code></td></tr>
+</tbody></table>
+<p>هر Subnet /25 دارای 128 آدرس کل و 126 آدرس قابل تخصیص معمول است.</p>
+
+<h2 id="s2">تقسیم شبکه به /26</h2>
+<p>با تقسیم <code>192.168.10.0/24</code> به /26، چهار Subnet به دست می‌آید. Block Size برابر 64 است و شروع Subnetها با فاصله 64 افزایش پیدا می‌کند.</p>
+<table class="command-table"><thead><tr><th>Subnet</th><th>Network</th><th>Host Range</th><th>Broadcast</th></tr></thead><tbody>
+<tr><td>1</td><td><code>192.168.10.0/26</code></td><td><code>.1 - .62</code></td><td><code>.63</code></td></tr>
+<tr><td>2</td><td><code>192.168.10.64/26</code></td><td><code>.65 - .126</code></td><td><code>.127</code></td></tr>
+<tr><td>3</td><td><code>192.168.10.128/26</code></td><td><code>.129 - .190</code></td><td><code>.191</code></td></tr>
+<tr><td>4</td><td><code>192.168.10.192/26</code></td><td><code>.193 - .254</code></td><td><code>.255</code></td></tr>
+</tbody></table>
+<p>در جدول بالا، مقادیر کوتاه‌شده مانند <code>.63</code> به معنی آخرین Octet آدرس <code>192.168.10.63</code> هستند.</p>
+
+<h2 id="s3">تقسیم شبکه به /27</h2>
+<p>در /27، تعداد بیت‌های Host برابر 5 است؛ پس هر Subnet شامل 32 آدرس و معمولاً 30 آدرس قابل تخصیص است. Block Size نیز 32 خواهد بود.</p>
+<p>یک شبکه /24 شامل هشت Subnet از نوع /27 است:</p>
+<div class="code-wrapper"><div class="code-label">Subnet starts</div><pre class="code-block"><code>192.168.10.0/27
+192.168.10.32/27
+192.168.10.64/27
+192.168.10.96/27
+192.168.10.128/27
+192.168.10.160/27
+192.168.10.192/27
+192.168.10.224/27</code></pre></div>
+<p>برای نمونه، Subnet سوم از <code>192.168.10.64</code> شروع می‌شود و تا <code>192.168.10.95</code> ادامه دارد. پس Host Range آن <code>192.168.10.65</code> تا <code>192.168.10.94</code> است.</p>
+
+<h2 id="s4">تقسیم شبکه به /28</h2>
+<p>در /28، چهار بیت برای Host باقی می‌ماند؛ بنابراین هر Subnet شامل 16 آدرس است و در حالت معمول 14 آدرس قابل تخصیص دارد.</p>
+<p>Block Size برابر 16 است. یک شبکه /24 شامل 16 Subnet /28 خواهد بود که در اکتت آخر از 0 تا 240 با فاصله 16 شروع می‌شوند.</p>
+<div class="code-wrapper"><div class="code-label">Subnet starts</div><pre class="code-block"><code>192.168.10.0/28
+192.168.10.16/28
+192.168.10.32/28
+192.168.10.48/28
+192.168.10.64/28
+192.168.10.80/28
+192.168.10.96/28
+192.168.10.112/28
+192.168.10.128/28
+192.168.10.144/28
+192.168.10.160/28
+192.168.10.176/28
+192.168.10.192/28
+192.168.10.208/28
+192.168.10.224/28
+192.168.10.240/28</code></pre></div>
+<p>مثلاً در <code>192.168.10.144/28</code>، Network برابر .144، Broadcast برابر .159 و Host Range برابر .145 تا .158 است.</p>
+
+<h2 id="s5">VLSM</h2>
+<p>VLSM مخفف Variable Length Subnet Mask است. با VLSM می‌توان یک شبکه را به Subnetهایی با اندازه‌های متفاوت تقسیم کرد؛ یعنی به‌جای اینکه همه Subnetها Prefix یکسان داشته باشند، هر بخش متناسب با تعداد دستگاه‌های موردنیاز خود آدرس دریافت می‌کند.</p>
+<p>این روش باعث استفاده بهینه‌تر از فضای IP می‌شود. در طراحی VLSM، معمولاً ابتدا بزرگ‌ترین نیاز را تخصیص می‌دهیم و سپس از فضای باقی‌مانده برای Subnetهای کوچک‌تر استفاده می‌کنیم.</p>
+
+<h3>مراحل طراحی VLSM</h3>
+<ol>
+<li>تعداد Host موردنیاز هر شبکه را مشخص کنید.</li>
+<li>نیازها را از بزرگ‌ترین به کوچک‌ترین مرتب کنید.</li>
+<li>برای هر نیاز، کوچک‌ترین Subnet مناسب را انتخاب کنید.</li>
+<li>Subnetها را با رعایت مرزهای معتبر و بدون هم‌پوشانی تخصیص دهید.</li>
+<li>پس از هر تخصیص، محدوده استفاده‌شده را از فضای آزاد حذف کنید.</li>
+<li>در پایان، بررسی کنید همه Subnetها داخل شبکه اصلی باشند و با یکدیگر تداخل نداشته باشند.</li>
+</ol>
+
+<h3>چگونه Prefix مناسب را انتخاب کنیم؟</h3>
+<p>برای هر Subnet معمولی، باید تعداد آدرس‌های کل به‌اندازه‌ای باشد که تعداد Hostهای موردنیاز به‌علاوه Network و Broadcast را پوشش دهد.</p>
+<p>برای مثال، اگر 50 Host نیاز دارید، /26 مناسب است؛ زیرا 64 آدرس کل و 62 آدرس قابل تخصیص معمول دارد. /27 فقط 30 Host معمول را پشتیبانی می‌کند و کافی نیست.</p>
+<table class="command-table"><thead><tr><th>نیاز Host</th><th>Prefix پیشنهادی</th><th>Host قابل تخصیص معمول</th></tr></thead><tbody>
+<tr><td>10</td><td>/28</td><td>14</td></tr>
+<tr><td>20</td><td>/27</td><td>30</td></tr>
+<tr><td>50</td><td>/26</td><td>62</td></tr>
+<tr><td>100</td><td>/25</td><td>126</td></tr>
+<tr><td>200</td><td>/24</td><td>254</td></tr>
+</tbody></table>
+
+<h2 id="s6">حل نمونه مرحله‌به‌مرحله</h2>
+<p>فرض کنید شبکه اصلی <code>192.168.10.0/24</code> را داریم و باید سه Subnet با نیازهای زیر ایجاد کنیم:</p>
+<ul>
+<li>شبکه A: حداکثر 100 Host</li>
+<li>شبکه B: حداکثر 50 Host</li>
+<li>شبکه C: حداکثر 20 Host</li>
+</ul>
+<p>ابتدا نیازها را از بزرگ به کوچک مرتب می‌کنیم و Prefix مناسب را انتخاب می‌کنیم:</p>
+<ul>
+<li>100 Host به /25 نیاز دارد؛ 126 Host قابل تخصیص معمول دارد.</li>
+<li>50 Host به /26 نیاز دارد؛ 62 Host قابل تخصیص معمول دارد.</li>
+<li>20 Host به /27 نیاز دارد؛ 30 Host قابل تخصیص معمول دارد.</li>
+</ul>
+<p>اکنون از ابتدای فضای /24، هر Subnet را در مرز درست تخصیص می‌دهیم:</p>
+<table class="command-table"><thead><tr><th>شبکه</th><th>نیاز</th><th>Subnet</th><th>Host Range</th><th>Broadcast</th></tr></thead><tbody>
+<tr><td>A</td><td>100</td><td><code>192.168.10.0/25</code></td><td><code>.1 - .126</code></td><td><code>.127</code></td></tr>
+<tr><td>B</td><td>50</td><td><code>192.168.10.128/26</code></td><td><code>.129 - .190</code></td><td><code>.191</code></td></tr>
+<tr><td>C</td><td>20</td><td><code>192.168.10.192/27</code></td><td><code>.193 - .222</code></td><td><code>.223</code></td></tr>
+</tbody></table>
+<p>در این مثال، محدوده <code>192.168.10.224/27</code> هنوز آزاد است. می‌توان آن را برای توسعه آینده یا Subnet دیگری نگه داشت.</p>
+<div class="warning"><strong>خطای رایج:</strong> بعد از تخصیص یک Subnet، نباید Subnet بعدی را صرفاً با اضافه‌کردن یک عدد به آخرین IP شروع کرد. شروع Subnet باید با اندازه Block آن هم‌تراز باشد؛ برای مثال، یک /26 باید از مرزهای مضرب 64 در اکتت مربوطه آغاز شود.</div>
+
+<h2 id="s7">روش بررسی پاسخ‌ها</h2>
+<p>برای بررسی هر پاسخ، این موارد را کنترل کنید:</p>
+<ol>
+<li>آیا Network Address با مرز Block Size هم‌تراز است؟</li>
+<li>آیا Broadcast برابر آخرین آدرس همان Block است؟</li>
+<li>آیا Host Range بین Network و Broadcast قرار دارد؟</li>
+<li>آیا تعداد آدرس‌های کل با Prefix مطابقت دارد؟</li>
+<li>در VLSM، آیا Subnetها هم‌پوشانی دارند؟</li>
+<li>آیا تمام Subnetها داخل محدوده شبکه اصلی قرار گرفته‌اند؟</li>
+</ol>
+<p>برای بررسی با ابزار، می‌توانید از <code>ipcalc</code> در Ubuntu استفاده کنید:</p>
+<div class="code-wrapper"><div class="code-label">Ubuntu</div><pre class="code-block"><code>sudo apt update
+sudo apt install ipcalc
+ipcalc 192.168.10.70/26
+ipcalc 192.168.10.141/27
+ipcalc 192.168.10.150/28</code></pre></div>
+<p>ابزار را برای هر آدرس و Prefix اجرا کنید و نتیجه را با محاسبه دستی خود مقایسه کنید. ابزار برای کنترل پاسخ مفید است؛ اما هدف تمرین این است که بتوانید محدوده را بدون وابستگی به ابزار محاسبه کنید.</p>
+
+<h2 id="lab">🧪 Lab عملی</h2>
+<div class="exercise">
+<h3>تمرین ۱: محاسبه Subnet</h3>
+<p>برای هر آدرس، Network، Broadcast، Host Range و تعداد Host قابل تخصیص معمول را پیدا کنید:</p>
+<ul>
+<li><code>192.168.1.70/25</code></li>
+<li><code>192.168.1.140/26</code></li>
+<li><code>192.168.1.77/27</code></li>
+<li><code>192.168.1.170/28</code></li>
+</ul>
+<p>ابتدا دستی محاسبه کنید و سپس با <code>ipcalc</code> پاسخ‌ها را بررسی کنید.</p>
+</div>
+
+<div class="exercise">
+<h3>تمرین ۲: طراحی VLSM</h3>
+<p>شبکه <code>10.10.0.0/24</code> را برای نیازهای زیر تقسیم کنید:</p>
+<ul>
+<li>Subnet A: 90 Host</li>
+<li>Subnet B: 40 Host</li>
+<li>Subnet C: 20 Host</li>
+<li>Subnet D: 10 Host</li>
+</ul>
+<p>برای هر Subnet، Prefix، Network Address، First Host، Last Host و Broadcast را بنویسید. تخصیص را از بزرگ‌ترین نیاز شروع کنید و از هم‌پوشانی جلوگیری کنید.</p>
+</div>
+
+<div class="exercise">
+<h3>تمرین ۳: بررسی IP و Route در Ubuntu</h3>
+<p>دستورات زیر را اجرا کنید و IP/Prefix مربوط به Interface فعال و Route پیش‌فرض را مشخص کنید:</p>
+<div class="code-wrapper"><div class="code-label">Ubuntu</div><pre class="code-block"><code>ip -4 addr
 ip route
-ss -lntup
-ping -c 4 1.1.1.1
-curl -I https://example.com</code></pre></div><p>اگر دستوری خطا داد، متن خطا را ثبت کنید و مشخص کنید مشکل احتمالاً در کدام بخش است: Interface/IP، Routing، DNS، Transport، TLS یا Application.</p></div><h2 id="cheat">📋 Cheat Sheet</h2><table class="command-table"><thead><tr><th>مفهوم</th><th>نکته</th></tr></thead><tbody><tr><td>ip addr</td><td>IP و Interface</td></tr><tr><td>ip route</td><td>Routing Table</td></tr><tr><td>ss -lntup</td><td>Listening Socketها</td></tr><tr><td>ping</td><td>ICMP Reachability</td></tr><tr><td>traceroute</td><td>مسیر تقریبی</td></tr><tr><td>dig</td><td>DNS Query</td></tr><tr><td>curl -v</td><td>HTTP/TLS Troubleshooting</td></tr><tr><td>tcpdump</td><td>Packet Capture</td></tr></tbody></table><h2 id="learn">🎯 چه چیزی یاد گرفتیم؟</h2><ul><li>مفهوم و اجزای اصلی این مبحث را شناختیم.</li><li>یک روش عملی برای مشاهده یا Troubleshooting آن در Linux یاد گرفتیم.</li><li>ارتباط آن با DevOps، Cloud، Server و Monitoring را درک کردیم.</li></ul><div class="note"><strong>نکته DevOps:</strong> این مبحث را فقط حفظ نکنید. در Lab خود خروجی واقعی Linux را با مدل ذهنی Networking مقایسه کنید؛ این کار بعدها در Docker، Kubernetes، Cloud و Incident Troubleshooting بسیار ارزشمند است.</div></article>
+ip route get 1.1.1.1
+ipcalc &lt;IP-ADDRESS&gt;/&lt;PREFIX&gt;</code></pre></div>
+<p>در دستور آخر، مقدار نمونه را با IP و Prefix واقعی یکی از Interfaceهای سیستم جایگزین کنید. توضیح دهید IP در چه Subnetی قرار دارد و برای رسیدن به مقصد 1.1.1.1 از کدام مسیر استفاده می‌شود.</p>
+</div>
+
+<div class="exercise">
+<h3>تمرین ۴: تشخیص خطا در طراحی</h3>
+<p>فرض کنید دو Subnet زیر برای یک شبکه طراحی شده‌اند:</p>
+<ul>
+<li><code>192.168.5.0/26</code></li>
+<li><code>192.168.5.32/27</code></li>
+</ul>
+<p>بررسی کنید آیا این دو Subnet هم‌پوشانی دارند یا خیر. محدوده Network تا Broadcast هر دو را بنویسید و دلیل پاسخ خود را توضیح دهید.</p>
+</div>
+
+<h2 id="cheat">📋 Cheat Sheet</h2>
+<table class="command-table"><thead><tr><th>Prefix</th><th>Block Size در اکتت آخر</th><th>کل آدرس‌ها</th><th>Host معمول</th></tr></thead><tbody>
+<tr><td>/25</td><td>128</td><td>128</td><td>126</td></tr>
+<tr><td>/26</td><td>64</td><td>64</td><td>62</td></tr>
+<tr><td>/27</td><td>32</td><td>32</td><td>30</td></tr>
+<tr><td>/28</td><td>16</td><td>16</td><td>14</td></tr>
+<tr><td>/29</td><td>8</td><td>8</td><td>6</td></tr>
+<tr><td>/30</td><td>4</td><td>4</td><td>2</td></tr>
+</tbody></table>
+<table class="command-table"><thead><tr><th>دستور</th><th>کاربرد</th></tr></thead><tbody>
+<tr><td><code>ip -4 addr</code></td><td>مشاهده IP و Prefix در Interfaceها</td></tr>
+<tr><td><code>ip route</code></td><td>مشاهده Routing Table</td></tr>
+<tr><td><code>ip route get &lt;IP&gt;</code></td><td>بررسی مسیر انتخاب‌شده برای مقصد</td></tr>
+<tr><td><code>ipcalc &lt;IP&gt;/&lt;Prefix&gt;</code></td><td>محاسبه Network، Broadcast و Host Range</td></tr>
+</tbody></table>
+
+<h2 id="learn">🎯 چه چیزی یاد گرفتیم؟</h2>
+<ul>
+<li>معنای Block Size و روش استفاده از آن برای پیدا کردن مرز Subnetها را یاد گرفتیم.</li>
+<li>یک شبکه /24 را به Subnetهای /25، /26، /27 و /28 تقسیم کردیم.</li>
+<li>تعداد آدرس‌های کل و Hostهای قابل تخصیص معمول را محاسبه کردیم.</li>
+<li>با VLSM، شبکه‌هایی با اندازه‌های متفاوت را در یک محدوده بزرگ‌تر طراحی کردیم.</li>
+<li>روش بررسی هم‌پوشانی و هم‌ترازی Subnetها را تمرین کردیم.</li>
+<li>از ابزارهای Linux برای کنترل محاسبات و بررسی وضعیت شبکه استفاده کردیم.</li>
+</ul>
+<div class="note"><strong>نکته DevOps:</strong> در طراحی شبکه‌های Cloud، Docker و Kubernetes، فقط تعداد آدرس‌ها مهم نیست؛ باید هم‌پوشانی CIDRها، مسیرها و فضای موردنیاز برای رشد آینده را هم در نظر بگیرید. تمرین VLSM به شما کمک می‌کند این تصمیم‌ها را با محاسبه و نه حدس انجام دهید.</div>
+
+</article>
 <div class="article-footer">
 <a href="network-broadcast-host.html" class="btn btn-secondary">← مقاله قبلی</a>
 <a href="../index.html" class="btn btn-secondary">بازگشت به مقالات</a>
