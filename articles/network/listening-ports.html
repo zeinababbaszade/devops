@@ -1,13 +1,15 @@
+
 <!DOCTYPE html>
 <html lang="fa" dir="rtl">
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<meta name="description" content="آموزش کامل Listening Ports برای مسیر DevOps و Networking.">
-<meta name="keywords" content="Listening Ports, Networking, Linux, DevOps">
+<meta name="description" content="آموزش کامل Listening Ports در Linux؛ بررسی TCP LISTEN، Bind، IPv4، IPv6، Processها، امنیت و Troubleshooting برای DevOps.">
+<meta name="keywords" content="Listening Ports, Linux, TCP LISTEN, Bind, ss, lsof, netstat, DevOps">
 <title>Listening Ports | Z.DevOps</title>
 <link rel="stylesheet" href="../../style.css">
-<style>.article-wrapper{max-width:900px;margin:auto}
+<style>
+.article-wrapper{max-width:900px;margin:auto}
 .article-header{text-align:center;margin-bottom:70px}
 .article-header .badge{margin-bottom:20px}
 .article-header h1{font-size:clamp(38px,6vw,60px);line-height:1.2;margin-bottom:20px}
@@ -32,43 +34,996 @@
 .command-table{width:100%;border-collapse:collapse;margin:25px 0 35px;border-radius:10px}
 .command-table th,.command-table td{padding:13px 15px;border-bottom:1px solid var(--border);text-align:right}
 .command-table th{background:var(--card);color:var(--primary);font-weight:600}
-.command-table td{color:#cbd5e1}.command-table code{direction:ltr;display:inline-block;background:rgba(148,163,184,.08);padding:3px 7px;border-radius:5px;color:#e2e8f0;font-family:Consolas,monospace}
+.command-table td{color:#cbd5e1}
+.command-table code{direction:ltr;display:inline-block;background:rgba(148,163,184,.08);padding:3px 7px;border-radius:5px;color:#e2e8f0;font-family:Consolas,monospace}
 .exercise{background:linear-gradient(135deg,rgba(56,189,248,.08),rgba(14,165,233,.02));border:1px solid rgba(56,189,248,.18);border-radius:14px;padding:28px;margin:35px 0}
 .exercise h3{margin-top:0;color:var(--primary)}
 .article-footer{margin-top:80px;padding-top:30px;border-top:1px solid var(--border);display:flex;justify-content:space-between;align-items:center;gap:15px;flex-wrap:wrap}
-@media(max-width:650px){.article-header h1{font-size:38px}.article-body h2{font-size:25px}.article-body p{font-size:15px}.command-table{font-size:13px}}</style>
+@media(max-width:650px){
+.article-header h1{font-size:38px}
+.article-body h2{font-size:25px}
+.article-body p{font-size:15px}
+.command-table{font-size:13px}
+}
+</style>
 </head>
+
 <body>
-<header class="navbar"><div class="container navbar-inner">
+
+<header class="navbar">
+<div class="container navbar-inner">
 <a href="../../index.html" class="logo">Z<span>.DevOps</span></a>
-<nav><ul class="nav-links">
+<nav>
+<ul class="nav-links">
 <li><a href="../../index.html">Home</a></li>
 <li><a href="../index.html">Articles</a></li>
-<li><a href="../../index.html#projects">Projects</a>
-</li><li><a href="../../index.html#roadmap">Roadmap</a></li>
+<li><a href="../../index.html#projects">Projects</a></li>
+<li><a href="../../index.html#roadmap">Roadmap</a></li>
 <li><a href="../../index.html#about">About</a></li>
-</ul></nav></div></header>
-<main><section><div class="container article-wrapper">
+</ul>
+</nav>
+</div>
+</header>
+
+<main>
+<section>
+<div class="container article-wrapper">
+
 <header class="article-header">
 <div class="badge">NETWORKING · DEVOPS</div>
 <h1>Listening Ports</h1>
-<p class="article-subtitle">آموزش عمیق و عملی Listening Ports با مثال‌های واقعی Linux، Troubleshooting و کاربردهای DevOps.</p>
-<div class="article-meta">📅 September 2026 &nbsp; · &nbsp; ⏱ Beginner → Intermediate &nbsp; · &nbsp; 🌐 Networking</div>
+<p class="article-subtitle">
+آموزش عمیق و عملی Listening Ports در Linux؛ بررسی وضعیت LISTEN، نحوه Bind شدن سرویس‌ها، تفاوت IPv4 و IPv6، شناسایی Processها و عیب‌یابی پورت‌های در دسترس نبودنی.
+</p>
+<div class="article-meta">
+📅 September 2026 &nbsp; · &nbsp; ⏱ Beginner → Intermediate &nbsp; · &nbsp; 🌐 Networking
+</div>
 </header>
-<div class="toc"><h3>📚 فهرست مطالب</h3><ol><li><a href="#s0">LISTEN</a></li><li><a href="#s1">Bind</a></li><li><a href="#s2">[::]</a></li><li><a href="#s3">Process</a></li><li><a href="#s4">امنیت</a></li>
-<li><a href="#lab">Lab عملی</a></li><li><a href="#cheat">Cheat Sheet</a></li><li><a href="#learn">چه چیزی یاد گرفتیم؟</a></li></ol></div>
-<article class="article-body"><h2 id="s0">LISTEN</h2><p>در TCP، LISTEN یعنی Socket آماده دریافت Connection است. UDP State LISTEN ندارد اما می‌تواند روی Port Bind باشد.</p><h2 id="s1">Bind</h2><p>127.0.0.1 فقط Local است؛ 0.0.0.0 یعنی همه IPv4 Interfaceهای محلی.</p><h2 id="s2">[::]</h2><p>در IPv6 معمولاً به همه IPv6 Interfaceها اشاره دارد؛ رفتار Dual-Stack به تنظیمات OS وابسته است.</p><h2 id="s3">Process</h2><p>sudo ss -lntup یا sudo lsof -nP -i :8080 برای پیدا کردن Process مفید است.</p><div class="code-wrapper"><div class="code-label">Linux</div><pre class="code-block"><code>sudo ss -lntup
-sudo lsof -nP -i :8080</code></pre></div><h2 id="s4">امنیت</h2><p>هر Port باز سطح حمله را افزایش می‌دهد؛ سرویس غیرضروری را حذف/محدود و Firewall را تنظیم کنید.</p><h2 id="lab">🧪 Lab عملی</h2><div class="exercise"><h3>تمرین مرحله‌ای</h3><p>در Ubuntu این دستورات را اجرا کنید و برای هر خروجی یک جمله توضیح بنویسید. هدف، فهمیدن رابطه بین تئوری و وضعیت واقعی سیستم است.</p><div class="code-wrapper"><div class="code-label">Ubuntu</div><pre class="code-block"><code>ip addr
+
+<div class="toc">
+<h3>📚 فهرست مطالب</h3>
+<ol>
+<li><a href="#s0">Listening Port و وضعیت LISTEN</a></li>
+<li><a href="#s1">Bind چیست؟</a></li>
+<li><a href="#s2">تفاوت 127.0.0.1، 0.0.0.0 و [::]</a></li>
+<li><a href="#s3">شناسایی Process استفاده‌کننده از Port</a></li>
+<li><a href="#s4">خطاهای رایج و Troubleshooting</a></li>
+<li><a href="#s5">امنیت Listening Ports</a></li>
+<li><a href="#lab">Lab عملی</a></li>
+<li><a href="#cheat">Cheat Sheet</a></li>
+<li><a href="#learn">چه چیزی یاد گرفتیم؟</a></li>
+</ol>
+</div>
+
+<article class="article-body">
+
+<h2 id="s0">1. Listening Port و وضعیت LISTEN</h2>
+
+<p>
+در مقاله قبلی با مفهوم Port و کاربرد آن در Linux آشنا شدیم. حالا می‌خواهیم بررسی کنیم وقتی یک برنامه روی Port مشخصی آماده دریافت ارتباط است، در سیستم‌عامل چه اتفاقی می‌افتد.
+</p>
+
+<p>
+در TCP، وضعیت <strong>LISTEN</strong> نشان می‌دهد که یک Socket آماده پذیرش Connectionهای ورودی است. برای مثال، وقتی Web Server مانند nginx روی Port 80 اجرا می‌شود، معمولاً یک Socket در وضعیت LISTEN ایجاد می‌کند.
+</p>
+
+<p>
+در این وضعیت هنوز لزوماً هیچ Clientی متصل نشده است؛ برنامه فقط آماده دریافت درخواست‌های اتصال است.
+</p>
+
+<div class="code-wrapper">
+<div class="code-label">Example</div>
+<pre class="code-block"><code>TCP 0.0.0.0:80 LISTEN</code></pre>
+</div>
+
+<p>
+این مثال نشان می‌دهد یک Socket مربوط به TCP روی Port 80 در تمام Interfaceهای IPv4 محلی Listen می‌کند.
+</p>
+
+<h3>تفاوت LISTEN و ESTABLISHED</h3>
+
+<p>
+دو وضعیت مهم در TCP وجود دارند که نباید با یکدیگر اشتباه گرفته شوند:
+</p>
+
+<table class="command-table">
+<thead>
+<tr>
+<th>State</th>
+<th>مفهوم</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>LISTEN</td>
+<td>برنامه آماده پذیرش Connection ورودی است.</td>
+</tr>
+<tr>
+<td>ESTABLISHED</td>
+<td>ارتباط TCP بین دو Endpoint برقرار شده است.</td>
+</tr>
+<tr>
+<td>SYN-SENT</td>
+<td>درخواست شروع ارتباط TCP ارسال شده است.</td>
+</tr>
+<tr>
+<td>SYN-RECV</td>
+<td>درخواست اتصال دریافت شده و سرور در انتظار تکمیل Handshake است.</td>
+</tr>
+<tr>
+<td>TIME-WAIT</td>
+<td>ارتباط بسته شده و Socket در مرحله انتظار قرار دارد.</td>
+</tr>
+<tr>
+<td>CLOSE-WAIT</td>
+<td>طرف مقابل ارتباط را بسته اما برنامه محلی هنوز Socket را نبسته است.</td>
+</tr>
+</tbody>
+</table>
+
+<h3>آیا UDP هم وضعیت LISTEN دارد؟</h3>
+
+<p>
+خیر. UDP مانند TCP فرآیند برقراری Connection و وضعیت LISTEN ندارد. در UDP برنامه معمولاً یک Socket را روی Port مشخصی Bind می‌کند تا Datagramهای ورودی را دریافت کند.
+</p>
+
+<p>
+به همین دلیل در خروجی ابزارهایی مانند ss ممکن است UDP Socket را مشاهده کنید، اما نباید وضعیت آن را با TCP LISTEN یکسان در نظر بگیرید.
+</p>
+
+<div class="code-wrapper">
+<div class="code-label">Linux</div>
+<pre class="code-block"><code># TCP Listening Sockets
+sudo ss -lntp
+
+# UDP Bound Sockets
+sudo ss -lnup</code></pre>
+</div>
+
+<div class="note">
+<strong>نکته:</strong>
+گزینه <code>-l</code> در ss برای نمایش Socketهای Listening یا در حالت UDP، Socketهای آماده دریافت Datagram استفاده می‌شود. UDP اتصال TCP ایجاد نمی‌کند.
+</div>
+
+<h3>چطور فقط Connectionهای فعال را ببینیم؟</h3>
+
+<p>
+برای مشاهده ارتباط‌های TCP برقرارشده:
+</p>
+
+<div class="code-wrapper">
+<div class="code-label">Linux</div>
+<pre class="code-block"><code>sudo ss -tnp state established</code></pre>
+</div>
+
+<p>
+این دستور برای بررسی ارتباط‌های فعال میان Client و Server بسیار مفید است.
+</p>
+
+<h2 id="s1">2. Bind چیست؟</h2>
+
+<p>
+وقتی یک برنامه در Linux می‌خواهد روی یک IP و Port مشخص منتظر دریافت ارتباط باشد، باید Socket خود را به آن آدرس محلی متصل کند. به این عملیات <strong>Bind</strong> گفته می‌شود.
+</p>
+
+<p>
+به زبان ساده، Bind مشخص می‌کند برنامه روی کدام IP و Port محلی فعالیت کند.
+</p>
+
+<p>
+برای مثال، یک Web Server ممکن است روی این آدرس Bind شود:
+</p>
+
+<div class="code-wrapper">
+<div class="code-label">Example</div>
+<pre class="code-block"><code>127.0.0.1:8080</code></pre>
+</div>
+
+<p>
+در این حالت، سرویس فقط از طریق Loopback همان سیستم قابل دسترسی خواهد بود.
+</p>
+
+<p>
+اما اگر روی آدرس زیر Bind شود:
+</p>
+
+<div class="code-wrapper">
+<div class="code-label">Example</div>
+<pre class="code-block"><code>0.0.0.0:8080</code></pre>
+</div>
+
+<p>
+سرویس روی تمام Interfaceهای IPv4 محلی Listen می‌کند.
+</p>
+
+<h3>مثال عملی با Python</h3>
+
+<p>
+برای اجرای یک HTTP Server فقط روی Loopback:
+</p>
+
+<div class="code-wrapper">
+<div class="code-label">Linux</div>
+<pre class="code-block"><code>python3 -m http.server 8080 --bind 127.0.0.1</code></pre>
+</div>
+
+<p>
+حالا با دستور زیر وضعیت آن را بررسی کنید:
+</p>
+
+<div class="code-wrapper">
+<div class="code-label">Linux</div>
+<pre class="code-block"><code>sudo ss -lntp | grep ':8080'</code></pre>
+</div>
+
+<p>
+باید آدرسی مشابه زیر مشاهده کنید:
+</p>
+
+<div class="code-wrapper">
+<div class="code-label">Expected Output Example</div>
+<pre class="code-block"><code>127.0.0.1:8080</code></pre>
+</div>
+
+<p>
+حالا سرویس را متوقف کنید و این بار روی تمام Interfaceهای IPv4 اجرا کنید:
+</p>
+
+<div class="code-wrapper">
+<div class="code-label">Linux</div>
+<pre class="code-block"><code>python3 -m http.server 8080 --bind 0.0.0.0</code></pre>
+</div>
+
+<p>
+دوباره وضعیت را بررسی کنید:
+</p>
+
+<div class="code-wrapper">
+<div class="code-label">Linux</div>
+<pre class="code-block"><code>sudo ss -lntp | grep ':8080'</code></pre>
+</div>
+
+<p>
+این بار باید آدرس <code>0.0.0.0:8080</code> را مشاهده کنید.
+</p>
+
+<div class="warning">
+<strong>نکته مهم:</strong>
+Bind شدن روی 0.0.0.0 به معنی باز شدن خودکار Port در Firewall یا قابل دسترس شدن آن از اینترنت نیست. Firewall، Routing، NAT و تنظیمات شبکه همچنان می‌توانند دسترسی را محدود کنند.
+</div>
+
+<h2 id="s2">3. تفاوت 127.0.0.1، 0.0.0.0 و [::]</h2>
+
+<p>
+یکی از مهم‌ترین موضوعات در عیب‌یابی سرویس‌ها، شناخت آدرسی است که برنامه روی آن Bind شده است.
+</p>
+
+<h3>3.1 آدرس 127.0.0.1</h3>
+
+<p>
+این آدرس Loopback در IPv4 است. ترافیکی که به آن ارسال می‌شود در همان سیستم باقی می‌ماند و برای ارتباط محلی استفاده می‌شود.
+</p>
+
+<div class="code-wrapper">
+<div class="code-label">Example</div>
+<pre class="code-block"><code>127.0.0.1:8080</code></pre>
+</div>
+
+<p>
+اگر برنامه‌ای فقط روی 127.0.0.1 Bind شده باشد، سیستم‌های دیگر شبکه نمی‌توانند مستقیماً از طریق IP شبکه به آن متصل شوند.
+</p>
+
+<p>
+برای مثال، اگر Web Server روی 127.0.0.1:8080 اجرا شده باشد، این درخواست روی همان سیستم کار می‌کند:
+</p>
+
+<div class="code-wrapper">
+<div class="code-label">Linux</div>
+<pre class="code-block"><code>curl http://127.0.0.1:8080</code></pre>
+</div>
+
+<p>
+اما اتصال به IP شبکه همان سرور ممکن است موفق نباشد؛ چون سرویس روی آن IP Bind نشده است.
+</p>
+
+<h3>3.2 آدرس 0.0.0.0</h3>
+
+<p>
+آدرس 0.0.0.0 در حالت Bind برای IPv4 به معنی تمام آدرس‌های محلی IPv4 قابل استفاده سیستم است.
+</p>
+
+<div class="code-wrapper">
+<div class="code-label">Example</div>
+<pre class="code-block"><code>0.0.0.0:8080</code></pre>
+</div>
+
+<p>
+این تنظیم باعث می‌شود سرویس بتواند از طریق Interfaceهای IPv4 محلی، در صورت مجاز بودن مسیر شبکه و Firewall، درخواست دریافت کند.
+</p>
+
+<p>
+برای سرویس‌هایی که باید از سیستم‌های دیگر شبکه قابل دسترسی باشند، معمولاً Bind روی IP شبکه یا 0.0.0.0 لازم است.
+</p>
+
+<h3>3.3 آدرس [::]</h3>
+
+<p>
+آدرس <code>::</code> در IPv6 معادل Unspecified Address است. وقتی یک سرویس روی این آدرس Bind می‌شود، معمولاً روی تمام Interfaceهای IPv6 محلی Listen می‌کند.
+</p>
+
+<div class="code-wrapper">
+<div class="code-label">Example</div>
+<pre class="code-block"><code>[::]:8080</code></pre>
+</div>
+
+<p>
+در بعضی سیستم‌ها Socketهای IPv6 می‌توانند علاوه بر IPv6، ارتباط‌های IPv4 را نیز بپذیرند. این رفتار به تنظیمات سیستم‌عامل و گزینه <code>IPV6_V6ONLY</code> بستگی دارد.
+</p>
+
+<p>
+در Linux می‌توانید مقدار تنظیم مربوط به رفتار پیش‌فرض IPv6 را بررسی کنید:
+</p>
+
+<div class="code-wrapper">
+<div class="code-label">Linux</div>
+<pre class="code-block"><code>sysctl net.ipv6.bindv6only</code></pre>
+</div>
+
+<p>
+مقدار 0 معمولاً اجازه استفاده Dual-Stack را برای Socketهای IPv6 می‌دهد؛ مقدار 1 باعث می‌شود Socketهای IPv6 فقط IPv6 را بپذیرند. البته برنامه می‌تواند تنظیمات Socket را به‌صورت مستقل تغییر دهد.
+</p>
+
+<h3>مقایسه آدرس‌های Bind</h3>
+
+<table class="command-table">
+<thead>
+<tr>
+<th>Address</th>
+<th>مفهوم</th>
+<th>دسترسی</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>127.0.0.1</code></td>
+<td>Loopback IPv4</td>
+<td>فقط از همان سیستم</td>
+</tr>
+<tr>
+<td><code>0.0.0.0</code></td>
+<td>تمام Interfaceهای IPv4</td>
+<td>از Interfaceهای محلی IPv4، با رعایت محدودیت‌های شبکه</td>
+</tr>
+<tr>
+<td><code>::1</code></td>
+<td>Loopback IPv6</td>
+<td>فقط از همان سیستم</td>
+</tr>
+<tr>
+<td><code>::</code></td>
+<td>تمام Interfaceهای IPv6</td>
+<td>از Interfaceهای محلی IPv6، با رعایت تنظیمات Dual-Stack و Firewall</td>
+</tr>
+</tbody>
+</table>
+
+<div class="note">
+<strong>نکته DevOps:</strong>
+اگر Application شما داخل Docker یا Kubernetes روی 127.0.0.1 اجرا شود، ممکن است از بیرون Container یا Pod قابل دسترسی نباشد. در بسیاری از سناریوها لازم است برنامه روی 0.0.0.0 داخل محیط خودش Bind شود؛ البته تنظیم Port Mapping و Network Policy نیز باید درست باشد.
+</div>
+
+<h2 id="s3">4. شناسایی Process استفاده‌کننده از Port</h2>
+
+<p>
+گاهی هنگام اجرای یک سرویس با خطایی مشابه زیر مواجه می‌شویم:
+</p>
+
+<div class="code-wrapper">
+<div class="code-label">Example Error</div>
+<pre class="code-block"><code>Address already in use</code></pre>
+</div>
+
+<p>
+این خطا معمولاً نشان می‌دهد برنامه نمی‌تواند IP و Port موردنظر را Bind کند؛ چون یک Socket دیگر از آن آدرس و Port استفاده می‌کند یا محدودیت مشابهی در سیستم وجود دارد.
+</p>
+
+<p>
+در این شرایط باید Process مربوط به Port را شناسایی کنیم.
+</p>
+
+<h3>4.1 استفاده از ss</h3>
+
+<div class="code-wrapper">
+<div class="code-label">Linux</div>
+<pre class="code-block"><code># مشاهده تمام Listening Ports
+sudo ss -lntup
+
+# جست‌وجوی Port 8080
+sudo ss -lntp 'sport = :8080'
+
+# مشاهده تمام TCP Connections
+sudo ss -tnp</code></pre>
+</div>
+
+<p>
+گزینه <code>-p</code> اطلاعات Process استفاده‌کننده از Socket را نمایش می‌دهد؛ برای دیدن جزئیات کامل‌تر معمولاً دسترسی sudo لازم است.
+</p>
+
+<h3>4.2 استفاده از lsof</h3>
+
+<p>
+ابزار lsof نیز برای پیدا کردن Process مرتبط با یک Port بسیار کاربردی است.
+</p>
+
+<div class="code-wrapper">
+<div class="code-label">Linux</div>
+<pre class="code-block"><code># مشاهده Process استفاده‌کننده از Port 8080
+sudo lsof -nP -i :8080
+
+# مشاهده فقط TCP
+sudo lsof -nP -iTCP:8080
+
+# مشاهده فقط UDP
+sudo lsof -nP -iUDP:8080</code></pre>
+</div>
+
+<p>
+معنی گزینه‌ها:
+</p>
+
+<ul>
+<li><strong>-n:</strong> از تبدیل IP به نام Host جلوگیری می‌کند.</li>
+<li><strong>-P:</strong> شماره Port را به‌صورت عددی نمایش می‌دهد.</li>
+<li><strong>-i:</strong> منابع مرتبط با Network را نمایش می‌دهد.</li>
+</ul>
+
+<h3>4.3 استفاده از fuser</h3>
+
+<p>
+ابزار fuser نیز می‌تواند Processهای استفاده‌کننده از یک Port را شناسایی کند.
+</p>
+
+<div class="code-wrapper">
+<div class="code-label">Ubuntu</div>
+<pre class="code-block"><code># نصب ابزار در صورت نیاز
+sudo apt install psmisc -y
+
+# پیدا کردن Process استفاده‌کننده از TCP Port 8080
+sudo fuser -v 8080/tcp</code></pre>
+</div>
+
+<p>
+برای مشاهده PID می‌توانید از خروجی دستور استفاده کنید.
+</p>
+
+<h3>4.4 مشاهده اطلاعات Process</h3>
+
+<p>
+بعد از پیدا کردن PID، می‌توانید جزئیات Process را بررسی کنید.
+</p>
+
+<div class="code-wrapper">
+<div class="code-label">Linux</div>
+<pre class="code-block"><code># نمایش اطلاعات Process
+ps -fp PID
+
+# نمایش Command Line کامل
+ps -p PID -o pid,ppid,user,cmd
+
+# مشاهده جزئیات Process
+sudo ls -l /proc/PID/exe</code></pre>
+</div>
+
+<p>
+به‌جای PID، شماره واقعی Process را وارد کنید.
+</p>
+
+<div class="warning">
+<strong>هشدار:</strong>
+صرفاً به دلیل اشغال بودن یک Port، Process را متوقف نکنید. ابتدا مشخص کنید آن Process متعلق به چه سرویسی است و آیا توقف آن مجاز است. متوقف کردن اشتباه سرویس‌هایی مانند Database، SSH یا Monitoring می‌تواند باعث اختلال جدی شود.
+</div>
+
+<h2 id="s4">5. خطاهای رایج و Troubleshooting</h2>
+
+<p>
+در محیط واقعی، مشکلات Listening Port ممکن است به دلایل مختلفی رخ دهند. در این بخش چند سناریوی متداول را بررسی می‌کنیم.
+</p>
+
+<h3>5.1 خطای Address already in use</h3>
+
+<p>
+این خطا زمانی رخ می‌دهد که برنامه نتواند Socket موردنیاز خود را روی آدرس و Port موردنظر Bind کند.
+</p>
+
+<p>
+ابتدا بررسی کنید چه Processی از Port استفاده می‌کند:
+</p>
+
+<div class="code-wrapper">
+<div class="code-label">Linux</div>
+<pre class="code-block"><code>sudo ss -lntup | grep ':8080'
+sudo lsof -nP -i :8080</code></pre>
+</div>
+
+<p>
+بعد از شناسایی Process، تصمیم بگیرید که سرویس باید روی Port دیگری اجرا شود یا سرویس قبلی باید به‌صورت کنترل‌شده متوقف شود.
+</p>
+
+<h3>5.2 سرویس اجرا شده ولی Port در دسترس نیست</h3>
+
+<p>
+فرض کنید Application شما اجرا شده است؛ اما از سیستم دیگر نمی‌توانید به آن متصل شوید.
+</p>
+
+<p>
+این موارد را بررسی کنید:
+</p>
+
+<ol>
+<li>آیا Process واقعاً در حال اجرا است؟</li>
+<li>آیا Port در وضعیت Listening قرار دارد؟</li>
+<li>آیا برنامه فقط روی 127.0.0.1 Bind شده است؟</li>
+<li>آیا Firewall اجازه عبور ترافیک را می‌دهد؟</li>
+<li>آیا Routing و Network Interface درست هستند؟</li>
+<li>آیا Port Mapping یا NAT به‌درستی تنظیم شده است؟</li>
+</ol>
+
+<h3>5.3 سرویس فقط روی Loopback Listen می‌کند</h3>
+
+<p>
+برای مثال خروجی زیر را در نظر بگیرید:
+</p>
+
+<div class="code-wrapper">
+<div class="code-label">Example</div>
+<pre class="code-block"><code>LISTEN 0 128 127.0.0.1:8080 0.0.0.0:*</code></pre>
+</div>
+
+<p>
+این یعنی برنامه فقط روی Loopback IPv4 Listen می‌کند. در نتیجه Clientهای دیگر شبکه نمی‌توانند مستقیماً از طریق IP شبکه به این Socket متصل شوند.
+</p>
+
+<p>
+در صورت نیاز، تنظیم Bind Address برنامه را به IP شبکه یا 0.0.0.0 تغییر دهید.
+</p>
+
+<h3>5.4 تفاوت Connection Refused و Timeout</h3>
+
+<table class="command-table">
+<thead>
+<tr>
+<th>خطا</th>
+<th>معنی احتمالی</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Connection Refused</td>
+<td>مقصد اتصال را رد کرده است؛ ممکن است Listener وجود نداشته باشد یا Firewall درخواست را Reject کرده باشد.</td>
+</tr>
+<tr>
+<td>Connection Timed Out</td>
+<td>در زمان تعیین‌شده پاسخی دریافت نشده؛ ممکن است Firewall بسته‌ها را Drop کند یا مسیر شبکه مشکل داشته باشد.</td>
+</tr>
+<tr>
+<td>Address already in use</td>
+<td>برنامه نتوانسته آدرس و Port محلی را Bind کند.</td>
+</tr>
+<tr>
+<td>Permission denied</td>
+<td>مجوز لازم برای عملیات موردنظر وجود ندارد.</td>
+</tr>
+</tbody>
+</table>
+
+<p>
+برای تست ارتباط TCP از ابزار nc استفاده کنید:
+</p>
+
+<div class="code-wrapper">
+<div class="code-label">Linux</div>
+<pre class="code-block"><code>nc -vz -w 3 192.168.1.10 8080</code></pre>
+</div>
+
+<p>
+در این مثال:
+</p>
+
+<ul>
+<li><strong>-v:</strong> نمایش جزئیات بیشتر.</li>
+<li><strong>-z:</strong> فقط بررسی اتصال، بدون ارسال داده کاربردی.</li>
+<li><strong>-w 3:</strong> تعیین Timeout سه‌ثانیه‌ای.</li>
+</ul>
+
+<div class="note">
+<strong>نکته:</strong>
+موفقیت nc در این تست فقط برقراری اتصال TCP را نشان می‌دهد؛ نه اینکه Application حتماً سالم است یا درخواست‌های آن را درست پردازش می‌کند.
+</div>
+
+<h2 id="s5">6. امنیت Listening Ports</h2>
+
+<p>
+هر سرویس شبکه‌ای که روی سرور Listen می‌کند، می‌تواند در صورت قابل دسترس بودن از یک شبکه، بخشی از سطح حمله سیستم باشد.
+</p>
+
+<p>
+به همین دلیل در مدیریت سرورها باید فقط Portهای موردنیاز را در دسترس قرار دهیم.
+</p>
+
+<h3>6.1 اصل Least Privilege</h3>
+
+<p>
+اصل Least Privilege یعنی هر سرویس یا کاربر فقط به منابع و دسترسی‌هایی نیاز داشته باشد که برای انجام وظیفه خود ضروری هستند.
+</p>
+
+<p>
+برای Portها نیز همین اصل را رعایت می‌کنیم:
+</p>
+
+<ul>
+<li>سرویس‌های غیرضروری را غیرفعال کنید.</li>
+<li>پورت‌های مدیریتی را فقط برای IPهای مورداعتماد باز بگذارید.</li>
+<li>دسترسی به دیتابیس را به Application Serverهای موردنیاز محدود کنید.</li>
+<li>از قرار دادن مستقیم سرویس‌های حساس در معرض اینترنت خودداری کنید.</li>
+<li>وضعیت Listening Ports را به‌صورت دوره‌ای بررسی کنید.</li>
+</ul>
+
+<h3>6.2 بررسی سرویس‌های فعال</h3>
+
+<p>
+برای مشاهده سرویس‌های در حال اجرا در سیستم‌های مبتنی بر systemd:
+</p>
+
+<div class="code-wrapper">
+<div class="code-label">Linux</div>
+<pre class="code-block"><code>systemctl list-units --type=service --state=running</code></pre>
+</div>
+
+<p>
+برای بررسی وضعیت یک سرویس مشخص:
+</p>
+
+<div class="code-wrapper">
+<div class="code-label">Linux</div>
+<pre class="code-block"><code>systemctl status nginx</code></pre>
+</div>
+
+<p>
+اگر سرویسی غیرضروری است، ابتدا وابستگی‌ها و اثر توقف آن را بررسی کنید. سپس در صورت اطمینان می‌توانید آن را متوقف و در صورت نیاز از اجرای خودکار آن جلوگیری کنید.
+</p>
+
+<div class="code-wrapper">
+<div class="code-label">Linux</div>
+<pre class="code-block"><code># توقف سرویس
+sudo systemctl stop SERVICE_NAME
+
+# جلوگیری از اجرای خودکار هنگام Boot
+sudo systemctl disable SERVICE_NAME</code></pre>
+</div>
+
+<h3>6.3 بررسی پورت‌های قابل مشاهده از شبکه</h3>
+
+<p>
+ابزارهایی مانند Nmap می‌توانند از سمت Client برای بررسی وضعیت پورت‌های یک سیستم استفاده شوند. فقط روی سیستم‌هایی که مالک آن هستید یا اجازه بررسی آن‌ها را دارید از این ابزار استفاده کنید.
+</p>
+
+<div class="code-wrapper">
+<div class="code-label">Ubuntu</div>
+<pre class="code-block"><code>sudo apt install nmap -y
+
+# بررسی چند Port مشخص روی سرور مجاز
+nmap -sT -p 22,80,443 192.168.1.10</code></pre>
+</div>
+
+<p>
+تفاوت مهمی وجود دارد:
+</p>
+
+<ul>
+<li><strong>ss:</strong> وضعیت Socketها را از داخل همان سیستم نشان می‌دهد.</li>
+<li><strong>Nmap:</strong> وضعیت Portها را از دید سیستم اسکن‌کننده بررسی می‌کند.</li>
+</ul>
+
+<p>
+ممکن است یک Port در خروجی ss در وضعیت Listening باشد، اما از دید Client به دلیل Firewall قابل دسترسی نباشد.
+</p>
+
+<div class="warning">
+<strong>نکته امنیتی:</strong>
+Nmap را فقط برای ارزیابی سیستم‌های خودتان یا سیستم‌هایی که مجوز صریح بررسی آن‌ها را دارید استفاده کنید.
+</div>
+
+<h2 id="lab">7. 🧪 Lab عملی: بررسی Listening Ports در Ubuntu</h2>
+
+<div class="exercise">
+
+<h3>هدف آزمایش</h3>
+
+<p>
+در این آزمایش یک سرویس HTTP ایجاد می‌کنیم و سه حالت مختلف Bind را بررسی می‌کنیم. سپس Process مربوط به Port را پیدا کرده و تفاوت دسترسی Local و Network را مشاهده می‌کنیم.
+</p>
+
+<h3>مرحله 1: بررسی وضعیت اولیه</h3>
+
+<div class="code-wrapper">
+<div class="code-label">Ubuntu</div>
+<pre class="code-block"><code>ip addr
 ip route
-ss -lntup
-ping -c 4 1.1.1.1
-curl -I https://example.com</code></pre></div><p>اگر دستوری خطا داد، متن خطا را ثبت کنید و مشخص کنید مشکل احتمالاً در کدام بخش است: Interface/IP، Routing، DNS، Transport، TLS یا Application.</p></div><h2 id="cheat">📋 Cheat Sheet</h2><table class="command-table"><thead><tr><th>مفهوم</th><th>نکته</th></tr></thead><tbody><tr><td>ip addr</td><td>IP و Interface</td></tr><tr><td>ip route</td><td>Routing Table</td></tr><tr><td>ss -lntup</td><td>Listening Socketها</td></tr><tr><td>ping</td><td>ICMP Reachability</td></tr><tr><td>traceroute</td><td>مسیر تقریبی</td></tr><tr><td>dig</td><td>DNS Query</td></tr><tr><td>curl -v</td><td>HTTP/TLS Troubleshooting</td></tr><tr><td>tcpdump</td><td>Packet Capture</td></tr></tbody></table><h2 id="learn">🎯 چه چیزی یاد گرفتیم؟</h2><ul><li>مفهوم و اجزای اصلی این مبحث را شناختیم.</li><li>یک روش عملی برای مشاهده یا Troubleshooting آن در Linux یاد گرفتیم.</li><li>ارتباط آن با DevOps، Cloud، Server و Monitoring را درک کردیم.</li></ul><div class="note"><strong>نکته DevOps:</strong> این مبحث را فقط حفظ نکنید. در Lab خود خروجی واقعی Linux را با مدل ذهنی Networking مقایسه کنید؛ این کار بعدها در Docker، Kubernetes، Cloud و Incident Troubleshooting بسیار ارزشمند است.</div></article>
+sudo ss -lntup</code></pre>
+</div>
+
+<p>
+خروجی را ذخیره کنید تا بتوانید وضعیت قبل و بعد از اجرای سرویس را مقایسه کنید.
+</p>
+
+<h3>مرحله 2: ساخت فایل آزمایش</h3>
+
+<div class="code-wrapper">
+<div class="code-label">Ubuntu</div>
+<pre class="code-block"><code>mkdir -p ~/listening-lab
+cd ~/listening-lab
+
+echo "Z.DevOps Listening Ports Lab" > index.html</code></pre>
+</div>
+
+<h3>مرحله 3: اجرای Server روی 127.0.0.1</h3>
+
+<p>
+در Terminal اول:
+</p>
+
+<div class="code-wrapper">
+<div class="code-label">Terminal 1</div>
+<pre class="code-block"><code>cd ~/listening-lab
+python3 -m http.server 8080 --bind 127.0.0.1</code></pre>
+</div>
+
+<p>
+در Terminal دوم:
+</p>
+
+<div class="code-wrapper">
+<div class="code-label">Terminal 2</div>
+<pre class="code-block"><code>sudo ss -lntp | grep ':8080'</code></pre>
+</div>
+
+<p>
+خروجی باید نشان دهد که Server روی 127.0.0.1:8080 در حال Listen است.
+</p>
+
+<p>
+حالا درخواست Local را تست کنید:
+</p>
+
+<div class="code-wrapper">
+<div class="code-label">Terminal 2</div>
+<pre class="code-block"><code>curl http://127.0.0.1:8080</code></pre>
+</div>
+
+<h3>مرحله 4: بررسی Process</h3>
+
+<div class="code-wrapper">
+<div class="code-label">Terminal 2</div>
+<pre class="code-block"><code>sudo lsof -nP -i :8080</code></pre>
+</div>
+
+<p>
+PID مربوط به Python را پیدا کنید و اطلاعات آن را مشاهده کنید:
+</p>
+
+<div class="code-wrapper">
+<div class="code-label">Terminal 2</div>
+<pre class="code-block"><code>ps -fp PID</code></pre>
+</div>
+
+<p>
+به‌جای PID شماره واقعی Process را وارد کنید.
+</p>
+
+<h3>مرحله 5: توقف سرویس</h3>
+
+<p>
+در Terminal اول کلید Ctrl + C را فشار دهید.
+</p>
+
+<h3>مرحله 6: اجرای Server روی 0.0.0.0</h3>
+
+<p>
+این بار سرویس را روی تمام Interfaceهای IPv4 اجرا کنید:
+</p>
+
+<div class="code-wrapper">
+<div class="code-label">Terminal 1</div>
+<pre class="code-block"><code>cd ~/listening-lab
+python3 -m http.server 8080 --bind 0.0.0.0</code></pre>
+</div>
+
+<p>
+در Terminal دوم:
+</p>
+
+<div class="code-wrapper">
+<div class="code-label">Terminal 2</div>
+<pre class="code-block"><code>sudo ss -lntp | grep ':8080'</code></pre>
+</div>
+
+<p>
+این بار باید 0.0.0.0:8080 را مشاهده کنید.
+</p>
+
+<h3>مرحله 7: تست دسترسی از سیستم دیگر</h3>
+
+<p>
+IP شبکه Ubuntu را پیدا کنید:
+</p>
+
+<div class="code-wrapper">
+<div class="code-label">Terminal 2</div>
+<pre class="code-block"><code>hostname -I</code></pre>
+</div>
+
+<p>
+سپس از یک سیستم دیگر در همان شبکه درخواست ارسال کنید:
+</p>
+
+<div class="code-wrapper">
+<div class="code-label">Client</div>
+<pre class="code-block"><code>curl http://SERVER_IP:8080</code></pre>
+</div>
+
+<p>
+به‌جای SERVER_IP آدرس واقعی Ubuntu را وارد کنید.
+</p>
+
+<p>
+اگر ارتباط برقرار نشد، وضعیت Firewall، نوع شبکه VM و مسیر ارتباطی را بررسی کنید.
+</p>
+
+<h3>مرحله 8: بررسی Port اشغال‌شده</h3>
+
+<p>
+در حالی که Server اول فعال است، در Terminal دیگری تلاش کنید همان Port را دوباره اجرا کنید:
+</p>
+
+<div class="code-wrapper">
+<div class="code-label">Terminal 2</div>
+<pre class="code-block"><code>python3 -m http.server 8080 --bind 0.0.0.0</code></pre>
+</div>
+
+<p>
+ممکن است خطای Address already in use دریافت کنید؛ چون برنامه قبلی Port را در اختیار دارد.
+</p>
+
+<p>
+برای پیدا کردن Process:
+</p>
+
+<div class="code-wrapper">
+<div class="code-label">Terminal 2</div>
+<pre class="code-block"><code>sudo ss -lntp 'sport = :8080'
+sudo lsof -nP -i :8080</code></pre>
+</div>
+
+<h3>مرحله 9: پایان آزمایش</h3>
+
+<p>
+به Terminal اول برگردید و با Ctrl + C سرویس را متوقف کنید. سپس بررسی کنید Port دیگر در وضعیت Listening نباشد:
+</p>
+
+<div class="code-wrapper">
+<div class="code-label">Terminal 2</div>
+<pre class="code-block"><code>sudo ss -lntp | grep ':8080'</code></pre>
+</div>
+
+<h3>گزارش آزمایش</h3>
+
+<p>
+برای مستندسازی Lab، موارد زیر را ثبت کنید:
+</p>
+
+<ul>
+<li>IP سیستم Ubuntu</li>
+<li>Port استفاده‌شده در آزمایش</li>
+<li>خروجی ss در حالت Bind روی 127.0.0.1</li>
+<li>خروجی ss در حالت Bind روی 0.0.0.0</li>
+<li>PID و نام Process مربوط به Python</li>
+<li>نتیجه تست Local و تست از سیستم دیگر</li>
+<li>علت خطای Address already in use</li>
+</ul>
+
+</div>
+
+<div class="exercise">
+
+<h3>تمرین تکمیلی</h3>
+
+<p>
+برای تثبیت مطالب، به سؤالات زیر پاسخ دهید:
+</p>
+
+<ol>
+<li>تفاوت TCP LISTEN با TCP ESTABLISHED چیست؟</li>
+<li>چرا UDP مانند TCP وضعیت LISTEN ندارد؟</li>
+<li>اگر یک سرویس روی 127.0.0.1:8080 اجرا شود، آیا سیستم دیگر شبکه می‌تواند به آن متصل شود؟ چرا؟</li>
+<li>تفاوت Bind روی 0.0.0.0 و یک IP مشخص چیست؟</li>
+<li>آیا Bind روی [::] همیشه به معنی پذیرش ارتباط IPv4 نیز هست؟</li>
+<li>چطور Process استفاده‌کننده از Port 5432 را پیدا می‌کنید؟</li>
+<li>تفاوت خروجی ss و Nmap چیست؟</li>
+<li>اگر Port در وضعیت Listening باشد اما از بیرون قابل دسترسی نباشد، چه مواردی را بررسی می‌کنید؟</li>
+</ol>
+
+</div>
+
+<h2 id="cheat">8. 📋 Cheat Sheet</h2>
+
+<table class="command-table">
+<thead>
+<tr>
+<th>دستور</th>
+<th>کاربرد</th>
+</tr>
+</thead>
+<tbody>
+<tr><td><code>sudo ss -lntup</code></td><td>نمایش TCP و UDP Listening Sockets</td></tr>
+<tr><td><code>sudo ss -lntp</code></td><td>نمایش TCP Listening Ports</td></tr>
+<tr><td><code>sudo ss -lnup</code></td><td>نمایش UDP Sockets</td></tr>
+<tr><td><code>sudo ss -tnp state established</code></td><td>نمایش TCP Connections برقرارشده</td></tr>
+<tr><td><code>sudo ss -lntp 'sport = :8080'</code></td><td>فیلتر Socketهای محلی روی Port 8080</td></tr>
+<tr><td><code>sudo lsof -nP -i :8080</code></td><td>شناسایی Process استفاده‌کننده از Port</td></tr>
+<tr><td><code>sudo fuser -v 8080/tcp</code></td><td>شناسایی Processهای استفاده‌کننده از TCP Port</td></tr>
+<tr><td><code>ps -fp PID</code></td><td>مشاهده اطلاعات Process</td></tr>
+<tr><td><code>ip addr</code></td><td>مشاهده IP و Interfaceها</td></tr>
+<tr><td><code>ip route</code></td><td>مشاهده Routing Table</td></tr>
+<tr><td><code>nc -vz IP PORT</code></td><td>تست اتصال TCP</td></tr>
+<tr><td><code>curl http://127.0.0.1:8080</code></td><td>تست سرویس HTTP محلی</td></tr>
+<tr><td><code>hostname -I</code></td><td>مشاهده IPهای سیستم</td></tr>
+<tr><td><code>systemctl status nginx</code></td><td>بررسی وضعیت سرویس nginx</td></tr>
+<tr><td><code>nmap -sT -p 80,443 IP</code></td><td>بررسی TCP Portهای مجاز از دید Client</td></tr>
+</tbody>
+</table>
+
+<h2 id="learn">9. 🎯 چه چیزی یاد گرفتیم؟</h2>
+
+<p>
+در این مقاله یاد گرفتیم که فقط دانستن شماره Port کافی نیست؛ باید بدانیم سرویس روی کدام IP Bind شده، چه Processی آن را مدیریت می‌کند و آیا از دید سیستم‌های دیگر قابل دسترسی است یا خیر.
+</p>
+
+<ul>
+<li>مفهوم TCP LISTEN و تفاوت آن با ESTABLISHED را یاد گرفتیم.</li>
+<li>با مفهوم Bind و نقش آن در تعیین IP و Port سرویس آشنا شدیم.</li>
+<li>تفاوت 127.0.0.1، 0.0.0.0، ::1 و [::] را بررسی کردیم.</li>
+<li>با ss، lsof و fuser Processهای استفاده‌کننده از Port را پیدا کردیم.</li>
+<li>خطای Address already in use را بررسی کردیم.</li>
+<li>تفاوت بررسی داخلی سیستم با تست Port از سمت Client را شناختیم.</li>
+<li>با اصول امنیتی مدیریت Listening Ports آشنا شدیم.</li>
+</ul>
+
+<div class="note">
+<strong>نکته DevOps:</strong>
+مفهوم Listening Port در Docker، Kubernetes و Cloud اهمیت زیادی دارد. برای مثال، ممکن است Application داخل Container روی 127.0.0.1 اجرا شده باشد و از بیرون Container قابل دسترسی نباشد. همچنین در Kubernetes باید تفاوت Port، TargetPort و NodePort را بدانید. در Cloud نیز Bind Address، Firewall و Security Groupها در کنار یکدیگر تعیین می‌کنند که یک سرویس واقعاً قابل دسترسی باشد یا خیر.
+</div>
+
+</article>
+
 <div class="article-footer">
 <a href="linux-ports.html" class="btn btn-secondary">← مقاله قبلی</a>
 <a href="../index.html" class="btn btn-secondary">بازگشت به مقالات</a>
 <a href="../../index.html" class="btn btn-primary">صفحه اصلی →</a>
 <a href="ss-netstat-lsof-nc.html" class="btn btn-primary">مقاله بعدی →</a>
 </div>
-</div></section></main>
-<footer><div class="container"><p>© 2026 Z.DevOps — Built while learning DevOps.</p><div class="social-links"><a href="../../index.html">Home</a></div></div></footer>
-</body></html>
+
+</div>
+</section>
+</main>
+
+<footer>
+<div class="container">
+<p>© 2026 Z.DevOps — Built while learning DevOps.</p>
+<div class="social-links">
+<a href="../../index.html">Home</a>
+</div>
+</div>
+</footer>
+
+</body>
+</html>
