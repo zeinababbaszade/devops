@@ -1,13 +1,15 @@
+
 <!DOCTYPE html>
 <html lang="fa" dir="rtl">
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<meta name="description" content="آموزش کامل ss / netstat / lsof / nc برای مسیر DevOps و Networking.">
-<meta name="keywords" content="ss / netstat / lsof / nc, Networking, Linux, DevOps">
+<meta name="description" content="آموزش کامل دستورات ss، netstat، lsof و nc در لینوکس همراه با مثال‌های عملی، تست پورت و Troubleshooting برای DevOps.">
+<meta name="keywords" content="ss, netstat, lsof, nc, netcat, Linux Networking, Port Troubleshooting, DevOps">
 <title>ss / netstat / lsof / nc | Z.DevOps</title>
 <link rel="stylesheet" href="../../style.css">
-<style>.article-wrapper{max-width:900px;margin:auto}
+<style>
+.article-wrapper{max-width:900px;margin:auto}
 .article-header{text-align:center;margin-bottom:70px}
 .article-header .badge{margin-bottom:20px}
 .article-header h1{font-size:clamp(38px,6vw,60px);line-height:1.2;margin-bottom:20px}
@@ -36,38 +38,1105 @@
 .exercise{background:linear-gradient(135deg,rgba(56,189,248,.08),rgba(14,165,233,.02));border:1px solid rgba(56,189,248,.18);border-radius:14px;padding:28px;margin:35px 0}
 .exercise h3{margin-top:0;color:var(--primary)}
 .article-footer{margin-top:80px;padding-top:30px;border-top:1px solid var(--border);display:flex;justify-content:space-between;align-items:center;gap:15px;flex-wrap:wrap}
-@media(max-width:650px){.article-header h1{font-size:38px}.article-body h2{font-size:25px}.article-body p{font-size:15px}.command-table{font-size:13px}}</style>
+@media(max-width:650px){.article-header h1{font-size:38px}.article-body h2{font-size:25px}.article-body p{font-size:15px}.command-table{font-size:13px}}
+</style>
 </head>
 <body>
-<header class="navbar"><div class="container navbar-inner">
+
+<header class="navbar">
+<div class="container navbar-inner">
 <a href="../../index.html" class="logo">Z<span>.DevOps</span></a>
-<nav><ul class="nav-links">
+<nav>
+<ul class="nav-links">
 <li><a href="../../index.html">Home</a></li>
 <li><a href="../index.html">Articles</a></li>
-<li><a href="../../index.html#projects">Projects</a>
-</li><li><a href="../../index.html#roadmap">Roadmap</a></li>
+<li><a href="../../index.html#projects">Projects</a></li>
+<li><a href="../../index.html#roadmap">Roadmap</a></li>
 <li><a href="../../index.html#about">About</a></li>
-</ul></nav></div></header>
-<main><section><div class="container article-wrapper">
+</ul>
+</nav>
+</div>
+</header>
+
+<main>
+<section>
+<div class="container article-wrapper">
+
 <header class="article-header">
 <div class="badge">NETWORKING · DEVOPS</div>
 <h1>ss / netstat / lsof / nc</h1>
-<p class="article-subtitle">آموزش عمیق و عملی ss / netstat / lsof / nc با مثال‌های واقعی Linux، Troubleshooting و کاربردهای DevOps.</p>
+<p class="article-subtitle">
+آموزش عمیق و عملی ابزارهای مشاهده Socket، شناسایی Processها و تست ارتباط TCP/UDP در Linux؛ ابزارهایی ضروری برای Network Troubleshooting و مدیریت سرورها.
+</p>
 <div class="article-meta">📅 September 2026 &nbsp; · &nbsp; ⏱ Beginner → Intermediate &nbsp; · &nbsp; 🌐 Networking</div>
 </header>
-<div class="toc"><h3>📚 فهرست مطالب</h3><ol><li><a href="#s0">ss</a></li><li><a href="#s1">netstat</a></li><li><a href="#s2">lsof</a></li><li><a href="#s3">nc</a></li><li><a href="#s4">Workflow</a></li>
-<li><a href="#lab">Lab عملی</a></li><li><a href="#cheat">Cheat Sheet</a></li><li><a href="#learn">چه چیزی یاد گرفتیم؟</a></li></ol></div>
-<article class="article-body"><h2 id="s0">ss</h2><p>ابزار مدرن برای مشاهده Socketهاست؛ سریع و معمولاً در Linuxهای جدید موجود است.</p><h2 id="s1">netstat</h2><p>netstat ابزار قدیمی net-tools است و ممکن است نیاز به نصب جداگانه داشته باشد.</p><h2 id="s2">lsof</h2><p>lsof فایل‌های باز Processها را نشان می‌دهد و برای یافتن Socket صاحب Port عالی است.</p><h2 id="s3">nc</h2><p>Netcat برای تست TCP/UDP و Listener ساده استفاده می‌شود؛ Syntax بین پیاده‌سازی‌ها متفاوت است.</p><h2 id="s4">Workflow</h2><p>اول ss برای وضعیت، سپس lsof برای Process و nc برای تست Reachability از یک Host دیگر استفاده کنید.</p><h2 id="lab">🧪 Lab عملی</h2><div class="exercise"><h3>تمرین مرحله‌ای</h3><p>در Ubuntu این دستورات را اجرا کنید و برای هر خروجی یک جمله توضیح بنویسید. هدف، فهمیدن رابطه بین تئوری و وضعیت واقعی سیستم است.</p><div class="code-wrapper"><div class="code-label">Ubuntu</div><pre class="code-block"><code>ip addr
+
+<div class="toc">
+<h3>📚 فهرست مطالب</h3>
+<ol>
+<li><a href="#intro">مقدمه و کاربرد ابزارها</a></li>
+<li><a href="#s0">ss – مشاهده Socketها</a></li>
+<li><a href="#s1">netstat – ابزار قدیمی شبکه</a></li>
+<li><a href="#s2">lsof – شناسایی Process و Port</a></li>
+<li><a href="#s3">nc – تست ارتباط شبکه</a></li>
+<li><a href="#s4">مقایسه و Workflow عیب‌یابی</a></li>
+<li><a href="#troubleshoot">سناریوهای Troubleshooting</a></li>
+<li><a href="#lab">Lab عملی مرحله‌به‌مرحله</a></li>
+<li><a href="#cheat">Cheat Sheet</a></li>
+<li><a href="#learn">چه چیزی یاد گرفتیم؟</a></li>
+</ol>
+</div>
+
+<article class="article-body">
+
+<h2 id="intro">مقدمه: چرا به این ابزارها نیاز داریم؟</h2>
+
+<p>
+در مدیریت سرورهای Linux، یکی از مشکلات رایج این است که یک سرویس در دسترس نیست یا نمی‌توانیم به یک Port مشخص متصل شویم. برای مثال:
+</p>
+
+<ul>
+<li>سرویس Nginx اجرا شده، اما وب‌سایت باز نمی‌شود.</li>
+<li>برنامه روی Port شماره 8080 اجرا شده، اما از سیستم دیگری قابل دسترسی نیست.</li>
+<li>هنگام اجرای یک سرویس خطای <strong>Address already in use</strong> دریافت می‌کنیم.</li>
+<li>نمی‌دانیم کدام Process یک Port مشخص را اشغال کرده است.</li>
+<li>اتصال به PostgreSQL یا SSH از یک سرور دیگر برقرار نمی‌شود.</li>
+</ul>
+
+<p>
+در این شرایط به ابزارهایی نیاز داریم که بتوانند وضعیت Socketها، Portها، Processها و ارتباطات شبکه را بررسی کنند.
+چهار ابزار مهم در Linux عبارت‌اند از:
+</p>
+
+<table class="command-table">
+<thead>
+<tr><th>ابزار</th><th>کاربرد اصلی</th></tr>
+</thead>
+<tbody>
+<tr><td><code>ss</code></td><td>مشاهده Socketها و وضعیت ارتباطات شبکه</td></tr>
+<tr><td><code>netstat</code></td><td>مشاهده ارتباطات و اطلاعات شبکه با ابزار قدیمی‌تر</td></tr>
+<tr><td><code>lsof</code></td><td>شناسایی فایل‌ها و Socketهای باز توسط Processها</td></tr>
+<tr><td><code>nc</code></td><td>تست ارتباط TCP/UDP و ایجاد Listener ساده</td></tr>
+</tbody>
+</table>
+
+<div class="note">
+<strong>نکته مهم:</strong>
+این ابزارها کار یکسانی انجام نمی‌دهند. برای مثال، ss نشان می‌دهد چه Socketهایی روی سیستم وجود دارند؛ lsof کمک می‌کند Process مربوط به یک Socket را پیدا کنیم؛ و nc برای آزمایش ارتباط از یک سیستم به سیستم دیگر کاربرد دارد.
+</div>
+
+<h2 id="s0">1. ابزار ss – مشاهده Socketها</h2>
+
+<p>
+دستور <strong>ss</strong> مخفف Socket Statistics است و یکی از مهم‌ترین ابزارهای بررسی وضعیت شبکه در Linux محسوب می‌شود.
+این ابزار اطلاعات مربوط به Socketهای TCP، UDP و سایر ارتباطات شبکه را نمایش می‌دهد.
+</p>
+
+<p>
+در توزیع‌های جدید Ubuntu معمولاً ss از طریق بسته iproute2 نصب شده و به‌صورت پیش‌فرض در دسترس است.
+</p>
+
+<h3>ساختار کلی دستور ss</h3>
+
+<div class="code-wrapper">
+<div class="code-label">Ubuntu Terminal</div>
+<pre class="code-block"><code>ss [OPTIONS] [FILTER]</code></pre>
+</div>
+
+<p>
+برای مثال، اگر بخواهیم تمام Socketهای TCP و UDP را همراه با Port و Process مشاهده کنیم:
+</p>
+
+<div class="code-wrapper">
+<div class="code-label">Command</div>
+<pre class="code-block"><code>sudo ss -tulnp</code></pre>
+</div>
+
+<h3>معنی گزینه‌های مهم ss</h3>
+
+<table class="command-table">
+<thead><tr><th>گزینه</th><th>توضیح</th></tr></thead>
+<tbody>
+<tr><td><code>-l</code></td><td>نمایش Socketهای در حال انتظار برای اتصال یا Listening</td></tr>
+<tr><td><code>-t</code></td><td>نمایش Socketهای TCP</td></tr>
+<tr><td><code>-u</code></td><td>نمایش Socketهای UDP</td></tr>
+<tr><td><code>-n</code></td><td>نمایش IP و Port به‌صورت عددی</td></tr>
+<tr><td><code>-p</code></td><td>نمایش Process مرتبط با Socket</td></tr>
+<tr><td><code>-a</code></td><td>نمایش همه Socketها، نه فقط Listening</td></tr>
+<tr><td><code>-4</code></td><td>فقط Socketهای IPv4</td></tr>
+<tr><td><code>-6</code></td><td>فقط Socketهای IPv6</td></tr>
+<tr><td><code>-s</code></td><td>نمایش خلاصه آماری Socketها</td></tr>
+<tr><td><code>-i</code></td><td>نمایش اطلاعات داخلی TCP مانند وضعیت بعضی از پارامترهای ارتباط</td></tr>
+</tbody>
+</table>
+
+<h3>مشاهده Portهای در حال Listening</h3>
+
+<p>
+یکی از پرکاربردترین دستورات برای مدیران Linux:
+</p>
+
+<div class="code-wrapper">
+<div class="code-label">Command</div>
+<pre class="code-block"><code>sudo ss -lntup</code></pre>
+</div>
+
+<p>این دستور Portهایی را که سرویس‌ها روی آن‌ها Socket ایجاد کرده‌اند نمایش می‌دهد.</p>
+
+<p>نمونه خروجی فرضی:</p>
+
+<div class="code-wrapper">
+<div class="code-label">Output</div>
+<pre class="code-block"><code>Netid  State   Recv-Q  Send-Q  Local Address:Port   Peer Address:Port  Process
+tcp    LISTEN  0       4096    0.0.0.0:22           0.0.0.0:*          users:(("sshd",pid=850,fd=3))
+tcp    LISTEN  0       511     127.0.0.1:5432       0.0.0.0:*          users:(("postgres",pid=1200,fd=6))
+tcp    LISTEN  0       511     0.0.0.0:80           0.0.0.0:*          users:(("nginx",pid=1400,fd=6))
+udp    UNCONN  0       0       127.0.0.53:53        0.0.0.0:*          users:(("systemd-resolve",pid=700,fd=13))</code></pre>
+</div>
+
+<p>
+در این خروجی چند نکته مهم وجود دارد:
+</p>
+
+<ul>
+<li><strong>Netid:</strong> نوع Socket را نشان می‌دهد؛ مانند TCP یا UDP.</li>
+<li><strong>State:</strong> وضعیت Socket را نمایش می‌دهد.</li>
+<li><strong>Local Address:Port:</strong> آدرس و Port محلی که برنامه روی آن کار می‌کند.</li>
+<li><strong>Peer Address:Port:</strong> آدرس سمت مقابل ارتباط؛ برای Socketهای Listening معمولاً مقدار عمومی یا نامشخص دیده می‌شود.</li>
+<li><strong>Process:</strong> نام Process، شناسه PID و شماره File Descriptor را نمایش می‌دهد؛ در صورت داشتن مجوز کافی.</li>
+</ul>
+
+<div class="warning">
+<strong>نکته:</strong>
+برای نمایش اطلاعات Processهای متعلق به سایر کاربران معمولاً به sudo نیاز دارید. بدون دسترسی مناسب ممکن است اطلاعات Process در خروجی نمایش داده نشود.
+</div>
+
+<h3>فقط TCP یا فقط UDP</h3>
+
+<div class="code-wrapper">
+<div class="code-label">Commands</div>
+<pre class="code-block"><code># TCP Listening
+sudo ss -lntp
+
+# UDP Sockets
+sudo ss -lunp
+
+# همه TCP و UDPها
+sudo ss -tuna</code></pre>
+</div>
+
+<p>
+دقت کنید که UDP مانند TCP وضعیت LISTEN ندارد. به همین دلیل ممکن است Socketهای UDP با وضعیت UNCONN دیده شوند. این موضوع به معنای خراب بودن سرویس UDP نیست.
+</p>
+
+<h3>بررسی یک Port مشخص</h3>
+
+<p>
+فرض کنید می‌خواهیم ببینیم چه سرویسی روی Port شماره 8080 در حال اجراست:
+</p>
+
+<div class="code-wrapper">
+<div class="code-label">Command</div>
+<pre class="code-block"><code>sudo ss -lntp 'sport = :8080'</code></pre>
+</div>
+
+<p>
+در این دستور:
+</p>
+<ul>
+<li><code>sport</code> به معنی Source Port در فیلتر Socket است.</li>
+<li><code>:8080</code> شماره Port موردنظر است.</li>
+</ul>
+
+<p>برای بررسی Portهای متداول نیز می‌توانید از دستورات زیر استفاده کنید:</p>
+
+<div class="code-wrapper">
+<div class="code-label">Commands</div>
+<pre class="code-block"><code>sudo ss -lntp 'sport = :22'
+sudo ss -lntp 'sport = :80'
+sudo ss -lntp 'sport = :443'
+sudo ss -lntp 'sport = :5432'</code></pre>
+</div>
+
+<h3>مشاهده ارتباطات برقرارشده</h3>
+
+<p>
+اگر بخواهیم فقط ارتباطات TCP برقرارشده را مشاهده کنیم:
+</p>
+
+<div class="code-wrapper">
+<div class="code-label">Command</div>
+<pre class="code-block"><code>sudo ss -tn state established</code></pre>
+</div>
+
+<p>
+این دستور برای بررسی ارتباطات فعال میان سرورها و سرویس‌ها مفید است.
+برای مثال می‌توانیم ببینیم سرور با چه IPهایی ارتباط TCP برقرار کرده است.
+</p>
+
+<h3>مشاهده خلاصه وضعیت Socketها</h3>
+
+<div class="code-wrapper">
+<div class="code-label">Command</div>
+<pre class="code-block"><code>ss -s</code></pre>
+</div>
+
+<p>
+این دستور خلاصه‌ای از تعداد Socketها و وضعیت کلی آن‌ها را نمایش می‌دهد.
+در زمان Troubleshooting می‌توان از آن برای بررسی سریع وضعیت کلی شبکه در سطح سیستم استفاده کرد.
+</p>
+
+<h3>مشاهده ارتباطات یک مقصد مشخص</h3>
+
+<div class="code-wrapper">
+<div class="code-label">Command</div>
+<pre class="code-block"><code>ss -tn dst 192.168.1.10</code></pre>
+</div>
+
+<p>
+این مثال ارتباطات TCP مرتبط با مقصد مشخص‌شده را فیلتر می‌کند. در فیلترهای ss می‌توان از آدرس مبدأ، مقصد و Port نیز استفاده کرد.
+</p>
+
+<h2 id="s1">2. ابزار netstat – ابزار قدیمی مشاهده شبکه</h2>
+
+<p>
+دستور <strong>netstat</strong> مخفف Network Statistics است و سال‌ها برای مشاهده ارتباطات شبکه، Portها، Routing Table و آمار Interfaceها استفاده می‌شده است.
+</p>
+
+<p>
+این ابزار بخشی از مجموعه قدیمی <strong>net-tools</strong> است. در بسیاری از Linuxهای جدید به‌صورت پیش‌فرض نصب نیست و ابزار ss معمولاً جایگزین مناسب‌تری برای بررسی Socketها محسوب می‌شود.
+</p>
+
+<h3>نصب netstat در Ubuntu</h3>
+
+<div class="code-wrapper">
+<div class="code-label">Ubuntu Terminal</div>
+<pre class="code-block"><code>sudo apt update
+sudo apt install net-tools -y</code></pre>
+</div>
+
+<p>پس از نصب، نسخه ابزار را بررسی کنید:</p>
+
+<div class="code-wrapper">
+<div class="code-label">Command</div>
+<pre class="code-block"><code>netstat --version</code></pre>
+</div>
+
+<h3>مشاهده Portهای Listening</h3>
+
+<div class="code-wrapper">
+<div class="code-label">Command</div>
+<pre class="code-block"><code>sudo netstat -tulnp</code></pre>
+</div>
+
+<p>
+معنی گزینه‌ها:
+</p>
+
+<table class="command-table">
+<thead><tr><th>گزینه</th><th>توضیح</th></tr></thead>
+<tbody>
+<tr><td><code>-t</code></td><td>نمایش TCP</td></tr>
+<tr><td><code>-u</code></td><td>نمایش UDP</td></tr>
+<tr><td><code>-l</code></td><td>نمایش Socketهای Listening</td></tr>
+<tr><td><code>-n</code></td><td>نمایش عددی IP و Port</td></tr>
+<tr><td><code>-p</code></td><td>نمایش PID و نام Process</td></tr>
+<tr><td><code>-a</code></td><td>نمایش همه ارتباطات و Socketها</td></tr>
+<tr><td><code>-r</code></td><td>نمایش Routing Table</td></tr>
+<tr><td><code>-s</code></td><td>نمایش آمار پروتکل‌های شبکه</td></tr>
+</tbody>
+</table>
+
+<h3>مشاهده همه ارتباطات شبکه</h3>
+
+<div class="code-wrapper">
+<div class="code-label">Command</div>
+<pre class="code-block"><code>sudo netstat -antp</code></pre>
+</div>
+
+<p>
+این دستور تمام ارتباطات TCP را با آدرس‌ها و Portهای عددی نمایش می‌دهد.
+گزینه <code>-a</code> باعث می‌شود فقط به Socketهای Listening محدود نباشیم.
+</p>
+
+<h3>مشاهده Routing Table</h3>
+
+<div class="code-wrapper">
+<div class="code-label">Command</div>
+<pre class="code-block"><code>netstat -rn</code></pre>
+</div>
+
+<p>
+این دستور جدول مسیریابی سیستم را نمایش می‌دهد.
+البته در Linuxهای جدید معمولاً استفاده از دستور زیر پیشنهاد می‌شود:
+</p>
+
+<div class="code-wrapper">
+<div class="code-label">Modern Alternative</div>
+<pre class="code-block"><code>ip route</code></pre>
+</div>
+
+<h3>مشاهده آمار شبکه</h3>
+
+<div class="code-wrapper">
+<div class="code-label">Command</div>
+<pre class="code-block"><code>netstat -s</code></pre>
+</div>
+
+<p>
+این دستور آمار مربوط به پروتکل‌هایی مانند TCP، UDP و IP را نمایش می‌دهد.
+برای بررسی وضعیت کلی ارتباطات و مشاهده بعضی از خطاهای پروتکلی می‌تواند مفید باشد.
+</p>
+
+<div class="note">
+<strong>نکته DevOps:</strong>
+اگر در مستندات قدیمی یا Scriptهای سرور با netstat مواجه شدید، باید بتوانید آن را بخوانید؛ اما برای کارهای جدید در Linux بهتر است ss و iproute2 را یاد بگیرید.
+</div>
+
+<h2 id="s2">3. ابزار lsof – پیدا کردن Process صاحب Port</h2>
+
+<p>
+دستور <strong>lsof</strong> مخفف List Open Files است.
+در Linux تقریباً همه‌چیز به‌نوعی با مفهوم File Descriptor و فایل‌های باز ارتباط دارد؛ از فایل‌های معمولی گرفته تا Socketهای شبکه.
+</p>
+
+<p>
+یکی از کاربردهای بسیار مهم lsof این است که بفهمیم کدام Process یک Port را باز کرده است.
+</p>
+
+<h3>نصب lsof</h3>
+
+<div class="code-wrapper">
+<div class="code-label">Ubuntu Terminal</div>
+<pre class="code-block"><code>sudo apt update
+sudo apt install lsof -y</code></pre>
+</div>
+
+<h3>مشاهده تمام Socketهای شبکه</h3>
+
+<div class="code-wrapper">
+<div class="code-label">Command</div>
+<pre class="code-block"><code>sudo lsof -i</code></pre>
+</div>
+
+<p>
+گزینه <code>-i</code> برای نمایش فایل‌ها و Socketهای مرتبط با شبکه استفاده می‌شود.
+</p>
+
+<h3>پیدا کردن Process مربوط به یک Port</h3>
+
+<p>
+فرض کنید هنگام اجرای برنامه خطای زیر را دریافت کرده‌اید:
+</p>
+
+<div class="code-wrapper">
+<div class="code-label">Example Error</div>
+<pre class="code-block"><code>OSError: [Errno 98] Address already in use</code></pre>
+</div>
+
+<p>
+این خطا می‌تواند به این معنی باشد که برنامه دیگری از قبل Port موردنظر را در اختیار گرفته است.
+برای پیدا کردن Process مربوط به Port شماره 8080:
+</p>
+
+<div class="code-wrapper">
+<div class="code-label">Command</div>
+<pre class="code-block"><code>sudo lsof -i :8080</code></pre>
+</div>
+
+<p>نمونه خروجی فرضی:</p>
+
+<div class="code-wrapper">
+<div class="code-label">Output</div>
+<pre class="code-block"><code>COMMAND   PID   USER   FD   TYPE DEVICE SIZE/OFF NODE NAME
+python   2450   user    3u  IPv4  45678      0t0  TCP *:8080 (LISTEN)</code></pre>
+</div>
+
+<p>
+در این خروجی:
+</p>
+
+<ul>
+<li><strong>COMMAND:</strong> نام برنامه اجراشده.</li>
+<li><strong>PID:</strong> شناسه Process.</li>
+<li><strong>USER:</strong> کاربری که Process را اجرا کرده است.</li>
+<li><strong>FD:</strong> شماره File Descriptor.</li>
+<li><strong>TYPE:</strong> نوع آدرس یا Socket.</li>
+<li><strong>NAME:</strong> آدرس و Port مربوط به Socket.</li>
+</ul>
+
+<h3>مشاهده فقط TCP و وضعیت Listening</h3>
+
+<div class="code-wrapper">
+<div class="code-label">Command</div>
+<pre class="code-block"><code>sudo lsof -nP -iTCP:8080 -sTCP:LISTEN</code></pre>
+</div>
+
+<p>
+در این دستور:
+</p>
+
+<ul>
+<li><code>-n</code> از تبدیل IPها به نام Host جلوگیری می‌کند.</li>
+<li><code>-P</code> از تبدیل Portها به نام سرویس جلوگیری می‌کند.</li>
+<li><code>-iTCP:8080</code> Socketهای TCP مرتبط با Port 8080 را انتخاب می‌کند.</li>
+<li><code>-sTCP:LISTEN</code> فقط Socketهای TCP با وضعیت Listening را نشان می‌دهد.</li>
+</ul>
+
+<h3>مشاهده Socketهای یک سرویس مشخص</h3>
+
+<div class="code-wrapper">
+<div class="code-label">Commands</div>
+<pre class="code-block"><code># PostgreSQL
+sudo lsof -i :5432
+
+# SSH
+sudo lsof -i :22
+
+# HTTP
+sudo lsof -i :80
+
+# HTTPS
+sudo lsof -i :443</code></pre>
+</div>
+
+<h3>مشاهده فایل‌های باز یک Process</h3>
+
+<p>
+اگر PID یک Process را داشته باشیم، می‌توانیم فایل‌هایی را که باز کرده است مشاهده کنیم:
+</p>
+
+<div class="code-wrapper">
+<div class="code-label">Command</div>
+<pre class="code-block"><code>sudo lsof -p 2450</code></pre>
+</div>
+
+<p>
+این دستور فقط به Socket محدود نیست و فایل‌ها، Libraryها و سایر File Descriptorهای مرتبط با Process را نیز نمایش می‌دهد.
+</p>
+
+<h3>ارتباط lsof با مدیریت Process</h3>
+
+<p>
+پس از پیدا کردن PID می‌توان اطلاعات بیشتری درباره Process دریافت کرد:
+</p>
+
+<div class="code-wrapper">
+<div class="code-label">Commands</div>
+<pre class="code-block"><code>ps -fp 2450
+ps aux | grep python</code></pre>
+</div>
+
+<p>
+در صورت نیاز به توقف یک سرویس، بهتر است ابتدا علت اجرای آن را بررسی کنید و در صورت امکان از روش استاندارد مدیریت سرویس استفاده کنید.
+برای سرویس‌های systemd:
+</p>
+
+<div class="code-wrapper">
+<div class="code-label">Example</div>
+<pre class="code-block"><code>sudo systemctl status nginx
+sudo systemctl stop nginx</code></pre>
+</div>
+
+<div class="warning">
+<strong>هشدار:</strong>
+صرفاً به دلیل اشغال بودن یک Port، Process را با kill متوقف نکنید. ممکن است آن Process یک سرویس حیاتی مانند PostgreSQL، SSH یا Nginx باشد.
+ابتدا نام سرویس، PID و کاربرد آن را بررسی کنید.
+</div>
+
+<h2 id="s3">4. ابزار nc – تست ارتباط شبکه با Netcat</h2>
+
+<p>
+ابزار <strong>nc</strong> یا Netcat یکی از ابزارهای کاربردی برای آزمایش ارتباطات شبکه است.
+با استفاده از آن می‌توانیم اتصال TCP یا UDP را آزمایش کنیم و حتی یک Listener ساده برای ارسال و دریافت داده ایجاد کنیم.
+</p>
+
+<p>
+در Troubleshooting شبکه، nc به ما کمک می‌کند بفهمیم آیا از یک سیستم مشخص می‌توانیم به Port مشخصی در سیستم مقصد متصل شویم یا خیر.
+</p>
+
+<h3>نصب Netcat در Ubuntu</h3>
+
+<div class="code-wrapper">
+<div class="code-label">Ubuntu Terminal</div>
+<pre class="code-block"><code>sudo apt update
+sudo apt install netcat-openbsd -y</code></pre>
+</div>
+
+<p>
+در این مقاله از پیاده‌سازی OpenBSD Netcat در Ubuntu استفاده می‌کنیم. Syntax بعضی گزینه‌ها در نسخه‌های مختلف Netcat ممکن است متفاوت باشد.
+</p>
+
+<h3>تست اتصال TCP به یک Port</h3>
+
+<p>
+فرض کنید یک سرور با IP زیر داریم:
+</p>
+
+<div class="code-wrapper">
+<div class="code-label">Example</div>
+<pre class="code-block"><code>192.168.1.100</code></pre>
+</div>
+
+<p>
+می‌خواهیم بررسی کنیم آیا Port شماره 22 روی آن قابل دسترسی است یا خیر:
+</p>
+
+<div class="code-wrapper">
+<div class="code-label">Command</div>
+<pre class="code-block"><code>nc -vz -w 3 192.168.1.100 22</code></pre>
+</div>
+
+<p>معنی گزینه‌ها:</p>
+
+<ul>
+<li><code>-v</code>: نمایش جزئیات نتیجه اتصال.</li>
+<li><code>-z</code>: فقط بررسی اتصال، بدون ارسال داده کاربردی.</li>
+<li><code>-w 3</code>: تعیین زمان انتظار 3 ثانیه‌ای.</li>
+</ul>
+
+<p>نمونه خروجی در صورت موفقیت:</p>
+
+<div class="code-wrapper">
+<div class="code-label">Output</div>
+<pre class="code-block"><code>Connection to 192.168.1.100 22 port [tcp/ssh] succeeded!</code></pre>
+</div>
+
+<p>
+این نتیجه نشان می‌دهد از سیستم مبدأ توانسته‌ایم اتصال TCP به Port مقصد برقرار کنیم.
+</p>
+
+<h3>تست Portهای مختلف</h3>
+
+<div class="code-wrapper">
+<div class="code-label">Commands</div>
+<pre class="code-block"><code># HTTP
+nc -vz -w 3 192.168.1.100 80
+
+# HTTPS
+nc -vz -w 3 192.168.1.100 443
+
+# PostgreSQL
+nc -vz -w 3 192.168.1.100 5432
+
+# Application
+nc -vz -w 3 192.168.1.100 8080</code></pre>
+</div>
+
+<h3>ایجاد یک TCP Listener ساده</h3>
+
+<p>
+یکی از قابلیت‌های مفید Netcat ایجاد یک Listener برای دریافت اتصال است.
+برای مثال، در یک Terminal دستور زیر را اجرا کنید:
+</p>
+
+<div class="code-wrapper">
+<div class="code-label">Server Terminal</div>
+<pre class="code-block"><code>nc -l 9000</code></pre>
+</div>
+
+<p>
+اکنون Netcat روی Port شماره 9000 منتظر اتصال ورودی است.
+در Terminal دوم همان سیستم اجرا کنید:
+</p>
+
+<div class="code-wrapper">
+<div class="code-label">Client Terminal</div>
+<pre class="code-block"><code>nc 127.0.0.1 9000</code></pre>
+</div>
+
+<p>
+حالا هر متنی که در Terminal دوم وارد کنید، در Terminal اول نمایش داده می‌شود.
+این آزمایش به شما کمک می‌کند مفهوم Client، Server، Port و TCP Connection را به‌صورت عملی درک کنید.
+</p>
+
+<h3>تست UDP با Netcat</h3>
+
+<p>
+برای آزمایش UDP نیز می‌توانیم از nc استفاده کنیم.
+در Terminal اول:
+</p>
+
+<div class="code-wrapper">
+<div class="code-label">UDP Server</div>
+<pre class="code-block"><code>nc -u -l 9001</code></pre>
+</div>
+
+<p>در Terminal دوم:</p>
+
+<div class="code-wrapper">
+<div class="code-label">UDP Client</div>
+<pre class="code-block"><code>nc -u 127.0.0.1 9001</code></pre>
+</div>
+
+<p>
+اکنون یک پیام در Client ارسال کنید و مشاهده کنید که آیا در سمت Server دریافت می‌شود یا خیر.
+</p>
+
+<div class="warning">
+<strong>تفاوت مهم TCP و UDP:</strong>
+در تست TCP، برقراری اتصال موفق معمولاً نتیجه مشخصی دارد؛ اما UDP اتصال Handshake ندارد. اجرای دستور nc برای UDP به‌تنهایی ثابت نمی‌کند که مقصد پیام را دریافت کرده است. برای اطمینان باید دریافت داده را در سمت مقصد مشاهده کنید یا از Packet Capture کمک بگیرید.
+</div>
+
+<h3>تست ارتباط با Timeout</h3>
+
+<p>
+برای جلوگیری از انتظار طولانی در Scriptها و آزمایش‌ها می‌توانیم Timeout تعیین کنیم:
+</p>
+
+<div class="code-wrapper">
+<div class="code-label">Command</div>
+<pre class="code-block"><code>nc -vz -w 5 192.168.1.100 5432</code></pre>
+</div>
+
+<p>
+در این مثال حداکثر 5 ثانیه برای برقراری اتصال TCP منتظر می‌مانیم.
+این قابلیت در Scriptهای مانیتورینگ و بررسی دسترس‌پذیری سرویس‌ها کاربرد زیادی دارد.
+</p>
+
+<h2 id="s4">5. مقایسه ابزارها و Workflow عیب‌یابی</h2>
+
+<p>
+هر کدام از این ابزارها به یک سؤال متفاوت پاسخ می‌دهند. انتخاب ابزار مناسب باعث می‌شود سریع‌تر مشکل را پیدا کنیم.
+</p>
+
+<table class="command-table">
+<thead>
+<tr><th>سؤال</th><th>ابزار پیشنهادی</th><th>دستور</th></tr>
+</thead>
+<tbody>
+<tr><td>چه Portهایی باز هستند؟</td><td>ss</td><td><code>ss -lntup</code></td></tr>
+<tr><td>چه Processی Port را اشغال کرده؟</td><td>lsof</td><td><code>lsof -i :8080</code></td></tr>
+<tr><td>آیا از سیستم من به Port مقصد دسترسی دارم؟</td><td>nc</td><td><code>nc -vz host 8080</code></td></tr>
+<tr><td>ارتباطات TCP فعال کدام‌اند؟</td><td>ss</td><td><code>ss -tn state established</code></td></tr>
+<tr><td>Routing Table چیست؟</td><td>ip / netstat</td><td><code>ip route</code></td></tr>
+<tr><td>فایل‌های باز یک Process چیست؟</td><td>lsof</td><td><code>lsof -p PID</code></td></tr>
+<tr><td>آمار پروتکل‌ها چیست؟</td><td>ss / netstat</td><td><code>ss -s</code></td></tr>
+</tbody>
+</table>
+
+<h3>Workflow پیشنهادی برای بررسی مشکل Port</h3>
+
+<p>
+فرض کنید برنامه‌ای روی سرور اجرا نمی‌شود یا از سیستم دیگری قابل دسترسی نیست.
+یک روش منظم برای عیب‌یابی به شکل زیر است:
+</p>
+
+<ol>
+<li><strong>بررسی وضعیت شبکه:</strong> ابتدا IP و Routing را بررسی کنید.</li>
+<li><strong>بررسی Listening:</strong> با ss مشخص کنید آیا سرویس روی Port موردنظر Socket ایجاد کرده است.</li>
+<li><strong>شناسایی Process:</strong> با lsof نام برنامه و PID را پیدا کنید.</li>
+<li><strong>بررسی سرویس:</strong> وضعیت سرویس را با systemctl و Logها بررسی کنید.</li>
+<li><strong>تست از سمت Client:</strong> با nc اتصال TCP به سرور و Port موردنظر را آزمایش کنید.</li>
+<li><strong>بررسی Firewall و مسیر:</strong> اگر اتصال برقرار نشد، قوانین Firewall و مسیر شبکه را بررسی کنید.</li>
+</ol>
+
+<div class="code-wrapper">
+<div class="code-label">Troubleshooting Workflow</div>
+<pre class="code-block"><code># 1. Check IP addresses
+ip addr
+
+# 2. Check routing table
 ip route
-ss -lntup
-ping -c 4 1.1.1.1
-curl -I https://example.com</code></pre></div><p>اگر دستوری خطا داد، متن خطا را ثبت کنید و مشخص کنید مشکل احتمالاً در کدام بخش است: Interface/IP، Routing، DNS، Transport، TLS یا Application.</p></div><h2 id="cheat">📋 Cheat Sheet</h2><table class="command-table"><thead><tr><th>مفهوم</th><th>نکته</th></tr></thead><tbody><tr><td>ip addr</td><td>IP و Interface</td></tr><tr><td>ip route</td><td>Routing Table</td></tr><tr><td>ss -lntup</td><td>Listening Socketها</td></tr><tr><td>ping</td><td>ICMP Reachability</td></tr><tr><td>traceroute</td><td>مسیر تقریبی</td></tr><tr><td>dig</td><td>DNS Query</td></tr><tr><td>curl -v</td><td>HTTP/TLS Troubleshooting</td></tr><tr><td>tcpdump</td><td>Packet Capture</td></tr></tbody></table><h2 id="learn">🎯 چه چیزی یاد گرفتیم؟</h2><ul><li>مفهوم و اجزای اصلی این مبحث را شناختیم.</li><li>یک روش عملی برای مشاهده یا Troubleshooting آن در Linux یاد گرفتیم.</li><li>ارتباط آن با DevOps، Cloud، Server و Monitoring را درک کردیم.</li></ul><div class="note"><strong>نکته DevOps:</strong> این مبحث را فقط حفظ نکنید. در Lab خود خروجی واقعی Linux را با مدل ذهنی Networking مقایسه کنید؛ این کار بعدها در Docker، Kubernetes، Cloud و Incident Troubleshooting بسیار ارزشمند است.</div></article>
+
+# 3. Check listening ports
+sudo ss -lntup
+
+# 4. Find process using port 8080
+sudo lsof -i :8080
+
+# 5. Check service status
+sudo systemctl status nginx
+
+# 6. Test remote TCP connectivity
+nc -vz -w 3 192.168.1.100 8080</code></pre>
+</div>
+
+<div class="note">
+<strong>نکته بسیار مهم:</strong>
+مشاهده یک Port در حالت Listening روی سرور به معنی دسترسی قطعی از شبکه نیست.
+ممکن است سرویس فقط روی 127.0.0.1 گوش کند، Firewall اتصال را مسدود کرده باشد یا مسیر شبکه مشکل داشته باشد. تست nc از سمت Client اطلاعات متفاوتی نسبت به ss روی سرور به ما می‌دهد.
+</div>
+
+<h2 id="troubleshoot">6. سناریوهای واقعی Troubleshooting</h2>
+
+<h3>سناریو اول: خطای Address already in use</h3>
+
+<p>
+هنگام اجرای برنامه روی Port شماره 8080 با خطای زیر روبه‌رو شده‌ایم:
+</p>
+
+<div class="code-wrapper">
+<div class="code-label">Error</div>
+<pre class="code-block"><code>Address already in use</code></pre>
+</div>
+
+<p>ابتدا بررسی می‌کنیم چه Processی Port را در اختیار دارد:</p>
+
+<div class="code-wrapper">
+<div class="code-label">Commands</div>
+<pre class="code-block"><code>sudo ss -lntp 'sport = :8080'
+sudo lsof -i :8080</code></pre>
+</div>
+
+<p>
+بعد از شناسایی Process، وضعیت آن را بررسی می‌کنیم:
+</p>
+
+<div class="code-wrapper">
+<div class="code-label">Command</div>
+<pre class="code-block"><code>ps -fp PID</code></pre>
+</div>
+
+<p>
+اگر مشخص شد سرویس متعلق به برنامه‌ای است که باید متوقف شود، از روش مناسب برای توقف همان سرویس استفاده می‌کنیم؛ یا در صورت نیاز Port دیگری برای برنامه انتخاب می‌کنیم.
+</p>
+
+<h3>سناریو دوم: سرویس اجرا شده ولی از Client قابل دسترسی نیست</h3>
+
+<p>
+فرض کنید روی سرور دستور زیر را اجرا کرده‌ایم:
+</p>
+
+<div class="code-wrapper">
+<div class="code-label">Server</div>
+<pre class="code-block"><code>sudo ss -lntp 'sport = :8080'</code></pre>
+</div>
+
+<p>خروجی نشان می‌دهد:</p>
+
+<div class="code-wrapper">
+<div class="code-label">Output</div>
+<pre class="code-block"><code>LISTEN 0 128 127.0.0.1:8080 0.0.0.0:*</code></pre>
+</div>
+
+<p>
+در این حالت برنامه فقط روی Loopback Interface گوش می‌دهد. یعنی از داخل همان سرور قابل دسترسی است، اما معمولاً از سیستم دیگری نمی‌توان مستقیماً به آن متصل شد.
+</p>
+
+<p>
+برای دسترسی از شبکه، برنامه باید روی IP مناسب سرور یا تمام Interfaceهای IPv4 گوش کند؛ البته این تغییر باید با نیاز امنیتی سرویس هماهنگ باشد.
+</p>
+
+<p>برای مثال:</p>
+
+<div class="code-wrapper">
+<div class="code-label">Example</div>
+<pre class="code-block"><code>0.0.0.0:8080</code></pre>
+</div>
+
+<p>
+این آدرس به معنی گوش دادن روی تمام Interfaceهای IPv4 است؛ نه فقط یک Interface خاص.
+</p>
+
+<h3>سناریو سوم: Connection Refused</h3>
+
+<p>
+اگر هنگام اجرای nc با پیام Connection refused روبه‌رو شدید، معمولاً اتصال TCP به مقصد رد شده است.
+دلایل احتمالی:
+</p>
+
+<ul>
+<li>هیچ سرویس TCP روی Port موردنظر Listening نیست.</li>
+<li>سرویس روی IP دیگری Bind شده است.</li>
+<li>Firewall یا یک تجهیز شبکه اتصال را به‌صورت Reject رد می‌کند.</li>
+<li>سرویس مقصد متوقف شده یا درست اجرا نشده است.</li>
+</ul>
+
+<h3>سناریو چهارم: Connection Timeout</h3>
+
+<p>
+اگر دستور nc تا پایان زمان انتظار پاسخی دریافت نکند، ممکن است بسته‌ها در مسیر شبکه Drop شوند.
+دلایل احتمالی:
+</p>
+
+<ul>
+<li>Firewall بسته‌های ورودی را Drop می‌کند.</li>
+<li>مسیر Routing مشکل دارد.</li>
+<li>سرور مقصد در دسترس نیست.</li>
+<li>تجهیزات شبکه بین دو سیستم ارتباط را مسدود کرده‌اند.</li>
+</ul>
+
+<p>
+برای بررسی دقیق‌تر می‌توان از ابزار tcpdump استفاده کرد:
+</p>
+
+<div class="code-wrapper">
+<div class="code-label">Command</div>
+<pre class="code-block"><code>sudo tcpdump -nn -i any 'tcp port 8080'</code></pre>
+</div>
+
+<p>
+این دستور بسته‌های TCP مرتبط با Port شماره 8080 را روی Interfaceهای قابل مشاهده سیستم بررسی می‌کند.
+برای مثال می‌توانیم ببینیم درخواست SYN از سمت Client به سرور می‌رسد یا خیر.
+</p>
+
+<div class="warning">
+<strong>توجه:</strong>
+Connection refused و Timeout یک معنی ندارند. اولی معمولاً نشان‌دهنده رد شدن سریع اتصال است؛ دومی یعنی در زمان انتظار پاسخ مناسبی دریافت نشده است. هیچ‌کدام به‌تنهایی علت قطعی مشکل را مشخص نمی‌کنند.
+</div>
+
+<h2 id="lab">7. Lab عملی – بررسی یک سرویس واقعی</h2>
+
+<div class="exercise">
+<h3>🎯 هدف آزمایش</h3>
+
+<p>
+در این آزمایش یک HTTP Server ساده با Python روی Ubuntu اجرا می‌کنیم و با استفاده از ss، lsof، nc و curl وضعیت آن را بررسی می‌کنیم.
+</p>
+
+<p><strong>پیش‌نیازها:</strong></p>
+<ul>
+<li>Ubuntu نصب‌شده روی VM یا سیستم اصلی</li>
+<li>دسترسی به Terminal</li>
+<li>Python 3 نصب‌شده</li>
+</ul>
+
+<h3>مرحله اول: بررسی نسخه Python</h3>
+
+<div class="code-wrapper">
+<div class="code-label">Command</div>
+<pre class="code-block"><code>python3 --version</code></pre>
+</div>
+
+<h3>مرحله دوم: ایجاد یک پوشه آزمایشی</h3>
+
+<div class="code-wrapper">
+<div class="code-label">Commands</div>
+<pre class="code-block"><code>mkdir ~/network-lab
+cd ~/network-lab
+
+echo "Hello from Z.DevOps Lab" > index.html</code></pre>
+</div>
+
+<h3>مرحله سوم: اجرای HTTP Server</h3>
+
+<p>
+دستور زیر را اجرا کنید:
+</p>
+
+<div class="code-wrapper">
+<div class="code-label">Terminal 1</div>
+<pre class="code-block"><code>python3 -m http.server 8080 --bind 0.0.0.0</code></pre>
+</div>
+
+<p>
+اکنون Python یک HTTP Server ساده روی Port شماره 8080 ایجاد کرده است.
+گزینه <code>--bind 0.0.0.0</code> باعث می‌شود Server روی تمام Interfaceهای IPv4 گوش کند.
+</p>
+
+<h3>مرحله چهارم: مشاهده Port با ss</h3>
+
+<p>
+یک Terminal جدید باز کنید و دستور زیر را اجرا کنید:
+</p>
+
+<div class="code-wrapper">
+<div class="code-label">Terminal 2</div>
+<pre class="code-block"><code>sudo ss -lntp 'sport = :8080'</code></pre>
+</div>
+
+<p>
+باید Socket مربوط به Python را در حالت LISTEN مشاهده کنید.
+</p>
+
+<h3>مرحله پنجم: شناسایی Process با lsof</h3>
+
+<div class="code-wrapper">
+<div class="code-label">Command</div>
+<pre class="code-block"><code>sudo lsof -nP -iTCP:8080 -sTCP:LISTEN</code></pre>
+</div>
+
+<p>
+در خروجی باید نام Process و PID مربوط به Python را مشاهده کنید.
+</p>
+
+<h3>مرحله ششم: تست ارتباط با nc</h3>
+
+<div class="code-wrapper">
+<div class="code-label">Command</div>
+<pre class="code-block"><code>nc -vz -w 3 127.0.0.1 8080</code></pre>
+</div>
+
+<p>
+اگر اتصال برقرار شود، پیام موفقیت نمایش داده می‌شود.
+این تست نشان می‌دهد که از همین سیستم می‌توان اتصال TCP به Port 8080 برقرار کرد.
+</p>
+
+<h3>مرحله هفتم: تست HTTP با curl</h3>
+
+<div class="code-wrapper">
+<div class="code-label">Command</div>
+<pre class="code-block"><code>curl -v http://127.0.0.1:8080</code></pre>
+</div>
+
+<p>
+باید محتوای فایل index.html را مشاهده کنید.
+دقت کنید که nc فقط اتصال TCP را بررسی می‌کند؛ اما curl می‌تواند درخواست HTTP ارسال کند و پاسخ Application را نیز ببیند.
+</p>
+
+<h3>مرحله هشتم: بررسی ارتباط از سیستم دیگر</h3>
+
+<p>
+اگر VM شما در شبکه قابل دسترسی است، IP آن را با دستور زیر پیدا کنید:
+</p>
+
+<div class="code-wrapper">
+<div class="code-label">Command</div>
+<pre class="code-block"><code>ip addr</code></pre>
+</div>
+
+<p>
+سپس از یک سیستم دیگر در شبکه، دستور زیر را اجرا کنید. به‌جای IP نمونه، آدرس واقعی Ubuntu را قرار دهید:
+</p>
+
+<div class="code-wrapper">
+<div class="code-label">Client Machine</div>
+<pre class="code-block"><code>nc -vz -w 3 192.168.1.100 8080</code></pre>
+</div>
+
+<p>
+همچنین می‌توانید در مرورگر سیستم Client آدرس زیر را باز کنید:
+</p>
+
+<div class="code-wrapper">
+<div class="code-label">Browser</div>
+<pre class="code-block"><code>http://192.168.1.100:8080</code></pre>
+</div>
+
+<p>
+اگر اتصال محلی موفق باشد اما اتصال از سیستم دیگر شکست بخورد، باید Binding، Firewall و تنظیمات شبکه VM را بررسی کنید.
+</p>
+
+<h3>مرحله نهم: متوقف کردن Server</h3>
+
+<p>
+به Terminal اول برگردید و کلیدهای زیر را فشار دهید:
+</p>
+
+<div class="code-wrapper">
+<div class="code-label">Keyboard</div>
+<pre class="code-block"><code>CTRL + C</code></pre>
+</div>
+
+<p>
+اکنون دوباره دستور ss را اجرا کنید:
+</p>
+
+<div class="code-wrapper">
+<div class="code-label">Command</div>
+<pre class="code-block"><code>sudo ss -lntp 'sport = :8080'</code></pre>
+</div>
+
+<p>
+Socket مربوط به Python دیگر نباید در حالت Listening نمایش داده شود.
+</p>
+
+<h3>سؤالات تمرین</h3>
+
+<ol>
+<li>تفاوت خروجی ss و lsof در این آزمایش چه بود؟</li>
+<li>چرا از گزینه <code>-p</code> در دستور ss استفاده کردیم؟</li>
+<li>تفاوت nc و curl در این آزمایش چیست؟</li>
+<li>اگر Server فقط روی 127.0.0.1 اجرا شود، آیا سیستم دیگری می‌تواند به آن متصل شود؟</li>
+<li>اگر Port در حالت LISTEN باشد ولی nc از سیستم Client موفق نشود، چه مواردی را باید بررسی کنیم؟</li>
+<li>اگر برنامه دیگری Port شماره 8080 را اشغال کرده باشد، چگونه آن را پیدا می‌کنیم؟</li>
+</ol>
+
+<p>
+پاسخ این سؤالات را در فایل مستندات Lab خود ذخیره کنید. هدف فقط اجرای دستور نیست؛ باید بتوانید دلیل هر نتیجه را توضیح دهید.
+</p>
+</div>
+
+<h2 id="cheat">8. Cheat Sheet – دستورات پرکاربرد</h2>
+
+<table class="command-table">
+<thead>
+<tr><th>دستور</th><th>کاربرد</th></tr>
+</thead>
+<tbody>
+<tr><td><code>ss -lntup</code></td><td>مشاهده TCP/UDP و Portهای Listening</td></tr>
+<tr><td><code>ss -tuna</code></td><td>مشاهده Socketهای TCP و UDP</td></tr>
+<tr><td><code>ss -tn state established</code></td><td>مشاهده ارتباطات TCP برقرارشده</td></tr>
+<tr><td><code>ss -s</code></td><td>خلاصه آمار Socketها</td></tr>
+<tr><td><code>ss -lntp 'sport = :8080'</code></td><td>بررسی Port مشخص</td></tr>
+<tr><td><code>netstat -tulnp</code></td><td>مشاهده Portهای Listening با netstat</td></tr>
+<tr><td><code>netstat -antp</code></td><td>مشاهده ارتباطات TCP</td></tr>
+<tr><td><code>netstat -rn</code></td><td>مشاهده Routing Table</td></tr>
+<tr><td><code>lsof -i</code></td><td>مشاهده Socketهای شبکه</td></tr>
+<tr><td><code>lsof -i :8080</code></td><td>پیدا کردن Process مربوط به Port</td></tr>
+<tr><td><code>lsof -p 2450</code></td><td>مشاهده فایل‌های باز یک Process</td></tr>
+<tr><td><code>nc -vz host 80</code></td><td>تست اتصال TCP</td></tr>
+<tr><td><code>nc -vz -w 3 host 443</code></td><td>تست TCP با Timeout</td></tr>
+<tr><td><code>nc -l 9000</code></td><td>ایجاد TCP Listener ساده</td></tr>
+<tr><td><code>curl -v http://host</code></td><td>بررسی درخواست و پاسخ HTTP</td></tr>
+<tr><td><code>tcpdump -nn -i any</code></td><td>مشاهده Packetهای شبکه</td></tr>
+<tr><td><code>ip addr</code></td><td>مشاهده IP و Interface</td></tr>
+<tr><td><code>ip route</code></td><td>مشاهده Routing Table</td></tr>
+</tbody>
+</table>
+
+<h2 id="learn">9. 🎯 چه چیزی یاد گرفتیم؟</h2>
+
+<p>
+در این مقاله چهار ابزار مهم برای مدیریت و عیب‌یابی شبکه در Linux را بررسی کردیم:
+</p>
+
+<ul>
+<li>با <strong>ss</strong> وضعیت Socketها، Portهای Listening و ارتباطات فعال را مشاهده کردیم.</li>
+<li>با <strong>netstat</strong> با ابزار قدیمی‌تر بررسی اطلاعات شبکه آشنا شدیم.</li>
+<li>با <strong>lsof</strong> یاد گرفتیم Process صاحب یک Port را پیدا کنیم.</li>
+<li>با <strong>nc</strong> اتصال TCP/UDP را آزمایش کردیم و یک Listener ساده ساختیم.</li>
+<li>تفاوت بین Listening بودن یک Port و قابل دسترس بودن آن از شبکه را شناختیم.</li>
+<li>با یک آزمایش عملی، یک HTTP Server ایجاد و ارتباط آن را بررسی کردیم.</li>
+</ul>
+
+<h3>ارتباط این ابزارها با DevOps</h3>
+
+<p>
+این دستورات در بسیاری از فعالیت‌های روزمره DevOps کاربرد دارند:
+</p>
+
+<ul>
+<li><strong>Linux Administration:</strong> بررسی سرویس‌ها، Socketها و Processها.</li>
+<li><strong>Docker:</strong> بررسی Port Mapping و ارتباط Container با Host.</li>
+<li><strong>Kubernetes:</strong> بررسی ارتباط سرویس‌ها، Podها و Portهای برنامه‌ها.</li>
+<li><strong>Monitoring:</strong> بررسی دسترس‌پذیری سرویس‌ها و تشخیص مشکلات شبکه.</li>
+<li><strong>Incident Response:</strong> پیدا کردن علت قطع ارتباط و اشغال بودن Port.</li>
+<li><strong>Automation:</strong> استفاده از nc در Scriptهای بررسی وضعیت سرویس‌ها.</li>
+</ul>
+
+<div class="note">
+<strong>نکته DevOps:</strong>
+در زمان بروز مشکل شبکه، فقط به یک دستور اکتفا نکنید. ابتدا وضعیت محلی سرویس را با ss بررسی کنید، سپس با lsof Process مربوطه را پیدا کنید و در نهایت از سمت Client با nc اتصال را آزمایش کنید. این روش به شما کمک می‌کند مشکل را مرحله‌به‌مرحله محدود کنید.
+</div>
+
+<div class="note">
+<strong>مسیر یادگیری بعدی:</strong>
+در مقاله بعدی وارد مبحث Default Gateway می‌شویم و یاد می‌گیریم سیستم برای ارسال Packet به شبکه‌های دیگر چگونه از Gateway استفاده می‌کند.
+</div>
+
+</article>
+
 <div class="article-footer">
 <a href="listening-ports.html" class="btn btn-secondary">← مقاله قبلی</a>
 <a href="../index.html" class="btn btn-secondary">بازگشت به مقالات</a>
 <a href="../../index.html" class="btn btn-primary">صفحه اصلی →</a>
 <a href="default-gateway.html" class="btn btn-primary">مقاله بعدی →</a>
 </div>
-</div></section></main>
-<footer><div class="container"><p>© 2026 Z.DevOps — Built while learning DevOps.</p><div class="social-links"><a href="../../index.html">Home</a></div></div></footer>
-</body></html>
+
+</div>
+</section>
+</main>
+
+<footer>
+<div class="container">
+<p>© 2026 Z.DevOps — Built while learning DevOps.</p>
+<div class="social-links">
+<a href="../../index.html">Home</a>
+</div>
+</div>
+</footer>
+
+</body>
+</html>
