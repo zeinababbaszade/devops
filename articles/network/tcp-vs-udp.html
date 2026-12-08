@@ -1,10 +1,11 @@
+
 <!DOCTYPE html>
 <html lang="fa" dir="rtl">
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<meta name="description" content="آموزش کامل TCP vs UDP برای مسیر DevOps و Networking.">
-<meta name="keywords" content="TCP vs UDP, Networking, Linux, DevOps">
+<meta name="description" content="آموزش کامل TCP vs UDP؛ بررسی Handshake، Reliability، Flow Control، Congestion Control، Packet Capture و کاربردهای DevOps در Linux.">
+<meta name="keywords" content="TCP vs UDP, TCP Handshake, UDP, Networking, Linux, DevOps, tcpdump, netcat">
 <title>TCP vs UDP | Z.DevOps</title>
 <link rel="stylesheet" href="../../style.css">
 <style>.article-wrapper{max-width:900px;margin:auto}
@@ -48,27 +49,515 @@
 </li><li><a href="../../index.html#roadmap">Roadmap</a></li>
 <li><a href="../../index.html#about">About</a></li>
 </ul></nav></div></header>
+
 <main><section><div class="container article-wrapper">
+
 <header class="article-header">
 <div class="badge">NETWORKING · DEVOPS</div>
 <h1>TCP vs UDP</h1>
-<p class="article-subtitle">آموزش عمیق و عملی TCP vs UDP با مثال‌های واقعی Linux، Troubleshooting و کاربردهای DevOps.</p>
+<p class="article-subtitle">آموزش عمیق و عملی TCP و UDP؛ از نحوه برقراری ارتباط و انتقال داده تا Packet Capture، بررسی پورت‌ها و Troubleshooting در Linux.</p>
 <div class="article-meta">📅 September 2026 &nbsp; · &nbsp; ⏱ Beginner → Intermediate &nbsp; · &nbsp; 🌐 Networking</div>
 </header>
-<div class="toc"><h3>📚 فهرست مطالب</h3><ol><li><a href="#s0">TCP</a></li><li><a href="#s1">Handshake</a></li><li><a href="#s2">UDP</a></li><li><a href="#s3">مقایسه</a></li><li><a href="#s4">کاربرد</a></li><li><a href="#s5">Linux</a></li>
-<li><a href="#lab">Lab عملی</a></li><li><a href="#cheat">Cheat Sheet</a></li><li><a href="#learn">چه چیزی یاد گرفتیم؟</a></li></ol></div>
-<article class="article-body"><h2 id="s0">TCP</h2><p>TCP یک Byte Stream قابل اتکا و مرتب است و Sequence، ACK، Retransmission، Flow Control و Congestion Control دارد.</p><div class="code-wrapper"><div class="code-label">Linux</div><pre class="code-block"><code>ss -tn
-ss -un</code></pre></div><h2 id="s1">Handshake</h2><p>شروع TCP معمولاً SYN → SYN-ACK → ACK است.</p><h2 id="s2">UDP</h2><p>UDP Datagram Transport بدون تضمین تحویل و ترتیب داخلی ارائه می‌دهد و Connection Setup مشابه TCP ندارد.</p><h2 id="s3">مقایسه</h2><p>TCP برای Reliability مناسب است؛ UDP سربار کمتر و کنترل بیشتری به Application می‌دهد. UDP لزوماً همیشه سریع‌تر نیست.</p><h2 id="s4">کاربرد</h2><p>SSH و بسیاری از Web/APIهای سنتی روی TCP هستند. DNS معمولاً UDP دارد؛ DHCP و برخی Mediaها نیز UDP هستند. QUIC روی UDP ساخته شده است.</p><h2 id="s5">Linux</h2><p>ss -t و ss -u برای مشاهده TCP و UDP کاربرد دارند.</p><h2 id="lab">🧪 Lab عملی</h2><div class="exercise"><h3>تمرین مرحله‌ای</h3><p>در Ubuntu این دستورات را اجرا کنید و برای هر خروجی یک جمله توضیح بنویسید. هدف، فهمیدن رابطه بین تئوری و وضعیت واقعی سیستم است.</p><div class="code-wrapper"><div class="code-label">Ubuntu</div><pre class="code-block"><code>ip addr
-ip route
+
+<div class="toc"><h3>📚 فهرست مطالب</h3><ol>
+<li><a href="#s0">TCP چیست؟</a></li>
+<li><a href="#s1">Three-Way Handshake</a></li>
+<li><a href="#s2">مفاهیم مهم در TCP</a></li>
+<li><a href="#s3">UDP چیست؟</a></li>
+<li><a href="#s4">مقایسه TCP و UDP</a></li>
+<li><a href="#s5">کاربردهای واقعی</a></li>
+<li><a href="#s6">Port و Socket در Linux</a></li>
+<li><a href="#s7">مشاهده TCP و UDP با ابزارهای Linux</a></li>
+<li><a href="#s8">Packet Capture با tcpdump</a></li>
+<li><a href="#s9">TCP و UDP در DevOps</a></li>
+<li><a href="#lab">Lab عملی</a></li>
+<li><a href="#cheat">Cheat Sheet</a></li>
+<li><a href="#learn">چه چیزی یاد گرفتیم؟</a></li>
+</ol></div>
+
+<article class="article-body">
+
+<h2 id="s0">TCP چیست؟</h2>
+
+<p>TCP مخفف Transmission Control Protocol است و یکی از پروتکل‌های اصلی لایه Transport در مدل TCP/IP محسوب می‌شود. TCP برای انتقال داده بین دو Endpoint طراحی شده و قابلیت اطمینان، ترتیب داده‌ها و کنترل جریان را فراهم می‌کند.</p>
+
+<p>TCP یک پروتکل Connection-Oriented است؛ یعنی قبل از انتقال معمول داده‌های Application، دو طرف ارتباط وضعیت اتصال را ایجاد و هماهنگ می‌کنند.</p>
+
+<p>یکی از ویژگی‌های مهم TCP این است که داده را به‌صورت Byte Stream در اختیار Application قرار می‌دهد. برنامه فرستنده و گیرنده لازم نیست نگران مرزبندی Segmentهای TCP باشند؛ TCP جریان بایت‌ها را مدیریت می‌کند.</p>
+
+<h3>ویژگی‌های اصلی TCP</h3>
+<ul>
+<li><strong>Reliable Delivery:</strong> با استفاده از ACK و Retransmission برای تحویل قابل‌اعتماد داده تلاش می‌کند.</li>
+<li><strong>Ordered Delivery:</strong> داده‌ها را به ترتیب مناسب به Application تحویل می‌دهد.</li>
+<li><strong>Error Detection:</strong> با Checksum خطاهای انتقال را تشخیص می‌دهد.</li>
+<li><strong>Flow Control:</strong> سرعت ارسال را با ظرفیت دریافت‌کننده هماهنگ می‌کند.</li>
+<li><strong>Congestion Control:</strong> رفتار ارسال را برای مدیریت ازدحام شبکه تنظیم می‌کند.</li>
+<li><strong>Connection Management:</strong> شروع، نگهداری و پایان اتصال را مدیریت می‌کند.</li>
+</ul>
+
+<h3>TCP چگونه داده را منتقل می‌کند؟</h3>
+<p>فرض کنید یک Client می‌خواهد یک درخواست HTTP را به Web Server ارسال کند. Application داده را به TCP تحویل می‌دهد. TCP داده را به Segment تقسیم می‌کند و اطلاعات کنترلی مانند Port، Sequence Number و Checksum را به آن اضافه می‌کند.</p>
+
+<p>سپس Segment به IP تحویل داده می‌شود تا از طریق شبکه به مقصد برسد. در سمت گیرنده، TCP Segmentها را بررسی و داده‌ها را به ترتیب مناسب به Application تحویل می‌دهد.</p>
+
+<div class="code-wrapper"><div class="code-label">TCP Data Flow</div><pre class="code-block"><code>Application Data
+       |
+       v
+      TCP
+       |
+       |  Segmentation
+       |  Sequence Number
+       |  Checksum
+       v
+       IP
+       |
+       v
+    Network
+       |
+       v
+   Destination
+       |
+       v
+      TCP
+       |
+       v
+   Application</code></pre></div>
+
+<div class="note"><strong>نکته:</strong> TCP یک Byte Stream است، نه یک پروتکل Message-Oriented. مرز هر بار ارسال داده توسط Application الزاماً در سمت دریافت به همان شکل حفظ نمی‌شود. برنامه‌ها باید خودشان قالب‌بندی پیام‌ها را مدیریت کنند.</div>
+
+<h2 id="s1">Three-Way Handshake</h2>
+
+<p>قبل از شروع انتقال معمول داده در یک اتصال TCP، دو طرف باید ارتباط را برقرار کنند. این فرآیند معمولاً با Three-Way Handshake انجام می‌شود.</p>
+
+<p>این فرآیند شامل سه مرحله اصلی است:</p>
+
+<h3>مرحله اول: SYN</h3>
+<p>Client یک Segment با Flag مربوط به SYN به Server ارسال می‌کند. این پیام برای شروع اتصال و اعلام Initial Sequence Number سمت Client استفاده می‌شود.</p>
+
+<h3>مرحله دوم: SYN-ACK</h3>
+<p>Server درخواست را دریافت می‌کند و در صورت پذیرش، یک Segment با Flagهای SYN و ACK ارسال می‌کند. این پیام هم Sequence Number سمت Server را اعلام می‌کند و هم دریافت SYN سمت Client را تأیید می‌کند.</p>
+
+<h3>مرحله سوم: ACK</h3>
+<p>Client پیام Server را تأیید می‌کند. پس از تکمیل Handshake، اتصال TCP برقرار شده و دو طرف می‌توانند داده Application را منتقل کنند.</p>
+
+<div class="code-wrapper"><div class="code-label">TCP Three-Way Handshake</div><pre class="code-block"><code>       CLIENT                       SERVER
+          |                            |
+          | -------- SYN ------------> |
+          |                            |
+          | <------ SYN + ACK -------- |
+          |                            |
+          | -------- ACK ------------> |
+          |                            |
+          |       CONNECTION           |
+          |        ESTABLISHED         |
+          |                            |</code></pre></div>
+
+<h3>چرا Handshake سه مرحله دارد؟</h3>
+<p>این فرآیند به دو طرف کمک می‌کند که ارتباط دوطرفه را برقرار کنند و شماره‌های اولیه Sequence را با یکدیگر هماهنگ کنند. هر دو طرف باید بتوانند هم ارسال و هم دریافت را انجام دهند.</p>
+
+<h3>TCP Connection Termination</h3>
+<p>پایان اتصال TCP معمولاً با تبادل Segmentهایی شامل FIN و ACK انجام می‌شود. چون ارتباط TCP دوطرفه است، هر سمت می‌تواند جریان ارسال خود را جداگانه پایان دهد.</p>
+
+<div class="code-wrapper"><div class="code-label">TCP Connection Termination</div><pre class="code-block"><code>       CLIENT                       SERVER
+          |                            |
+          | -------- FIN ------------> |
+          |                            |
+          | <--------- ACK ----------- |
+          |                            |
+          | <--------- FIN ----------- |
+          |                            |
+          | -------- ACK ------------> |
+          |                            |
+          |       CONNECTION           |
+          |          CLOSED            |</code></pre></div>
+
+<div class="warning"><strong>توجه:</strong> فرآیند پایان اتصال در شرایط واقعی ممکن است با توجه به وضعیت ارتباط، داده‌های باقی‌مانده و رفتار برنامه متفاوت باشد. همچنین TCP ممکن است با RST به‌صورت ناگهانی اتصال را Reset کند.</div>
+
+<h2 id="s2">مفاهیم مهم در TCP</h2>
+
+<h3>Sequence Number</h3>
+<p>TCP برای مدیریت ترتیب داده‌ها از Sequence Number استفاده می‌کند. این شماره‌ها موقعیت بایت‌ها را در جریان داده مشخص می‌کنند.</p>
+<p>برای مثال، اگر یک سمت 1000 بایت داده ارسال کند، Sequence Numberها مشخص می‌کنند هر بخش از داده در کجای جریان قرار دارد.</p>
+
+<h3>Acknowledgment Number (ACK)</h3>
+<p>ACK برای اعلام دریافت داده استفاده می‌شود. شماره ACK معمولاً نشان می‌دهد گیرنده انتظار دارد کدام بایت بعدی را دریافت کند.</p>
+
+<h3>Retransmission</h3>
+<p>اگر فرستنده در زمان مناسب تأیید دریافت را دریافت نکند، ممکن است داده را مجدداً ارسال کند. این رفتار Retransmission نام دارد.</p>
+<p>Retransmission یکی از مکانیزم‌های مهم TCP برای مدیریت از دست رفتن داده در شبکه است.</p>
+
+<h3>Flow Control</h3>
+<p>Flow Control از سرریزشدن Buffer سمت دریافت‌کننده جلوگیری می‌کند. TCP از مکانیزمی به نام Receive Window استفاده می‌کند تا گیرنده ظرفیت دریافت داده را به فرستنده اعلام کند.</p>
+
+<h3>Congestion Control</h3>
+<p>Congestion Control برای جلوگیری از فشار بیش از حد به شبکه استفاده می‌شود. TCP با توجه به شرایط شبکه، میزان داده‌ای را که می‌تواند بدون تأیید ارسال کند تنظیم می‌کند.</p>
+
+<h3>تفاوت Flow Control و Congestion Control</h3>
+<table class="command-table"><thead><tr><th>مفهوم</th><th>هدف</th></tr></thead><tbody>
+<tr><td>Flow Control</td><td>جلوگیری از تحت فشار قرار گرفتن Receiver</td></tr>
+<tr><td>Congestion Control</td><td>مدیریت ازدحام و فشار روی شبکه</td></tr>
+</tbody></table>
+
+<div class="note"><strong>نکته مهم:</strong> Flow Control و Congestion Control دو مفهوم متفاوت هستند. ممکن است Receiver ظرفیت کافی داشته باشد، اما شبکه دچار ازدحام شده باشد؛ یا شبکه ظرفیت داشته باشد ولی Receiver نتواند داده بیشتری دریافت کند.</div>
+
+<h2 id="s3">UDP چیست؟</h2>
+
+<p>UDP مخفف User Datagram Protocol است. این پروتکل نیز در لایه Transport قرار دارد، اما برخلاف TCP قبل از ارسال داده Connection Establishment انجام نمی‌دهد.</p>
+
+<p>UDP داده‌ها را به شکل Datagram منتقل می‌کند. هر Datagram یک واحد مستقل از داده است و مرز پیام‌ها در این مدل حفظ می‌شود.</p>
+
+<h3>ویژگی‌های اصلی UDP</h3>
+<ul>
+<li><strong>Connectionless:</strong> برای ارسال Datagram نیاز به Three-Way Handshake ندارد.</li>
+<li><strong>Message-Oriented:</strong> مرز هر Datagram حفظ می‌شود.</li>
+<li><strong>Low Overhead:</strong> Header ساده‌تری نسبت به TCP دارد.</li>
+<li><strong>No Delivery Guarantee:</strong> تحویل داده را تضمین نمی‌کند.</li>
+<li><strong>No Built-in Retransmission:</strong> در صورت گم‌شدن Datagram، مکانیزم Retransmission داخلی مشابه TCP ندارد.</li>
+<li><strong>No Built-in Ordering:</strong> ترتیب دریافت Datagramها را تضمین نمی‌کند.</li>
+</ul>
+
+<h3>ساختار Header در UDP</h3>
+<p>Header استاندارد UDP فقط 8 بایت است و چهار فیلد اصلی دارد:</p>
+<table class="command-table"><thead><tr><th>Field</th><th>اندازه</th><th>کاربرد</th></tr></thead><tbody>
+<tr><td>Source Port</td><td>16 بیت</td><td>پورت مبدأ</td></tr>
+<tr><td>Destination Port</td><td>16 بیت</td><td>پورت مقصد</td></tr>
+<tr><td>Length</td><td>16 بیت</td><td>طول Header و داده</td></tr>
+<tr><td>Checksum</td><td>16 بیت</td><td>تشخیص خطا در Datagram</td></tr>
+</tbody></table>
+
+<p>در IPv4، Checksum در UDP می‌تواند صفر باشد؛ اما در IPv6 استفاده از آن الزامی است، به‌جز استثناهای مشخص‌شده در استاندارد.</p>
+
+<div class="warning"><strong>نکته:</strong> UDP به معنی انتقال بدون هیچ کنترلی نیست. Application می‌تواند در صورت نیاز مکانیزم‌های تأیید دریافت، Retransmission، Encryption و مدیریت ترتیب را خودش پیاده‌سازی کند.</div>
+
+<h2 id="s4">مقایسه TCP و UDP</h2>
+
+<table class="command-table"><thead><tr><th>ویژگی</th><th>TCP</th><th>UDP</th></tr></thead><tbody>
+<tr><td>نوع ارتباط</td><td>Connection-Oriented</td><td>Connectionless</td></tr>
+<tr><td>Handshake</td><td>دارد</td><td>ندارد</td></tr>
+<tr><td>مدل انتقال</td><td>Byte Stream</td><td>Datagram</td></tr>
+<tr><td>ترتیب داده‌ها</td><td>تضمین می‌شود</td><td>تضمین نمی‌شود</td></tr>
+<tr><td>Retransmission داخلی</td><td>دارد</td><td>ندارد</td></tr>
+<tr><td>Flow Control</td><td>دارد</td><td>ندارد</td></tr>
+<tr><td>Congestion Control</td><td>دارد</td><td>ندارد</td></tr>
+<tr><td>Header پایه</td><td>حداقل 20 بایت</td><td>8 بایت</td></tr>
+<tr><td>حفظ مرز پیام</td><td>خیر</td><td>بله</td></tr>
+<tr><td>کاربرد متداول</td><td>SSH، HTTP/1.1، HTTPS روی TCP</td><td>DNS، DHCP، RTP</td></tr>
+</tbody></table>
+
+<h3>آیا UDP همیشه سریع‌تر از TCP است؟</h3>
+<p>خیر. UDP به دلیل نداشتن برخی مکانیزم‌های TCP سربار کمتری دارد؛ اما سرعت واقعی به شرایط شبکه، اندازه داده، نوع Application، Packet Loss، Congestion و نحوه پیاده‌سازی بستگی دارد.</p>
+<p>یک Application مبتنی بر UDP ممکن است برای اطمینان از تحویل داده، مکانیزم‌های پیچیده‌ای اضافه کند. بنابراین صرف UDP بودن به معنی سرعت بیشتر نیست.</p>
+
+<h2 id="s5">کاربردهای واقعی TCP و UDP</h2>
+
+<h3>کاربردهای TCP</h3>
+<ul>
+<li><strong>SSH:</strong> برای مدیریت امن سرورها از راه دور، معمولاً روی TCP Port 22.</li>
+<li><strong>HTTP/1.1:</strong> معمولاً از TCP استفاده می‌کند.</li>
+<li><strong>HTTPS روی TCP:</strong> معمولاً HTTP/1.1 و HTTP/2 با TLS روی TCP منتقل می‌شوند.</li>
+<li><strong>Database Connections:</strong> بسیاری از ارتباطات PostgreSQL و MySQL روی TCP انجام می‌شوند.</li>
+<li><strong>SMTP:</strong> برای انتقال ایمیل بین Mail Serverها از TCP استفاده می‌کند.</li>
+</ul>
+
+<h3>کاربردهای UDP</h3>
+<ul>
+<li><strong>DNS:</strong> Queryهای معمول DNS اغلب از UDP Port 53 استفاده می‌کنند.</li>
+<li><strong>DHCP:</strong> برای تخصیص IP از UDP استفاده می‌کند.</li>
+<li><strong>VoIP:</strong> برخی جریان‌های صوتی و تصویری از UDP و RTP استفاده می‌کنند.</li>
+<li><strong>Online Gaming:</strong> بسیاری از بازی‌ها برای انتقال سریع اطلاعات از UDP استفاده می‌کنند.</li>
+<li><strong>NTP:</strong> برای همگام‌سازی ساعت معمولاً از UDP Port 123 استفاده می‌کند.</li>
+</ul>
+
+<h3>QUIC و HTTP/3</h3>
+<p>QUIC یک پروتکل انتقال مدرن است که روی UDP ساخته شده است. این پروتکل قابلیت‌هایی مانند رمزنگاری، مدیریت اتصال، کنترل ازدحام و انتقال قابل‌اعتماد داده را در لایه بالاتر فراهم می‌کند.</p>
+<p>HTTP/3 از QUIC استفاده می‌کند؛ بنابراین برخلاف HTTP/1.1 و HTTP/2 متداول، روی TCP اجرا نمی‌شود.</p>
+
+<div class="note"><strong>نکته:</strong> وقتی می‌گوییم HTTP/3 از UDP استفاده می‌کند، منظور این نیست که HTTP/3 مانند UDP خام و بدون تضمین تحویل است. QUIC بسیاری از قابلیت‌های لازم برای انتقال قابل‌اعتماد را در سطح خودش پیاده‌سازی می‌کند.</div>
+
+<h2 id="s6">Port و Socket در Linux</h2>
+
+<p>TCP و UDP برای شناسایی Applicationها از Port استفاده می‌کنند. Port یک عدد 16 بیتی است و می‌تواند مقداری بین 0 تا 65535 داشته باشد.</p>
+
+<p>در ارتباط شبکه، IP آدرس سیستم را مشخص می‌کند و Port به شناسایی سرویس یا Application در همان سیستم کمک می‌کند.</p>
+
+<h3>Socket چیست؟</h3>
+<p>Socket یک Endpoint ارتباطی در سیستم‌عامل است. در ارتباط TCP، معمولاً ترکیب Protocol، آدرس IP و Port مبدأ و مقصد برای شناسایی یک Connection استفاده می‌شود.</p>
+
+<p>برای مثال، یک Web Server ممکن است روی TCP Port 443 گوش کند و چندین Client هم‌زمان به آن متصل شوند. هر Connection با مشخصات ارتباطی خودش از بقیه قابل تشخیص است.</p>
+
+<h3>معرفی Portهای پرکاربرد</h3>
+<table class="command-table"><thead><tr><th>Service</th><th>Port</th><th>Protocol</th></tr></thead><tbody>
+<tr><td>HTTP</td><td>80</td><td>TCP</td></tr>
+<tr><td>HTTPS</td><td>443</td><td>TCP یا UDP برای HTTP/3</td></tr>
+<tr><td>SSH</td><td>22</td><td>TCP</td></tr>
+<tr><td>DNS</td><td>53</td><td>UDP و TCP</td></tr>
+<tr><td>DHCP Server</td><td>67</td><td>UDP</td></tr>
+<tr><td>DHCP Client</td><td>68</td><td>UDP</td></tr>
+<tr><td>NTP</td><td>123</td><td>UDP</td></tr>
+<tr><td>PostgreSQL</td><td>5432</td><td>TCP</td></tr>
+<tr><td>MySQL</td><td>3306</td><td>TCP</td></tr>
+</tbody></table>
+
+<div class="warning"><strong>توجه:</strong> Portهای بالا مقادیر پیش‌فرض و متداول هستند. یک سرویس می‌تواند روی Port دیگری نیز پیکربندی شود. همچنین DNS فقط UDP نیست؛ برای برخی پاسخ‌ها و عملیات مانند Zone Transfer از TCP نیز استفاده می‌شود.</div>
+
+<h2 id="s7">مشاهده TCP و UDP با ابزارهای Linux</h2>
+
+<p>در Linux ابزار <code>ss</code> برای مشاهده Socketها و وضعیت ارتباطات شبکه بسیار کاربردی است. این ابزار جایگزین مدرن‌تری برای بسیاری از کاربردهای netstat محسوب می‌شود.</p>
+
+<h3>مشاهده اتصال‌های TCP</h3>
+<div class="code-wrapper"><div class="code-label">Linux</div><pre class="code-block"><code>ss -t
+ss -tn
+ss -tan</code></pre></div>
+
+<ul>
+<li><code>-t</code>: نمایش Socketهای TCP.</li>
+<li><code>-n</code>: نمایش آدرس‌ها و Portها به شکل عددی.</li>
+<li><code>-a</code>: نمایش Socketهای Listening و Non-Listening.</li>
+</ul>
+
+<h3>مشاهده Socketهای UDP</h3>
+<div class="code-wrapper"><div class="code-label">Linux</div><pre class="code-block"><code>ss -u
+ss -un
+ss -uan</code></pre></div>
+
+<h3>مشاهده پورت‌های در حال Listen</h3>
+<div class="code-wrapper"><div class="code-label">Linux</div><pre class="code-block"><code>sudo ss -lntup</code></pre></div>
+
+<p>معنی گزینه‌ها:</p>
+<ul>
+<li><code>-l</code>: فقط Socketهای Listening.</li>
+<li><code>-n</code>: نمایش عددی Portها.</li>
+<li><code>-t</code>: TCP.</li>
+<li><code>-u</code>: UDP.</li>
+<li><code>-p</code>: نمایش Process مرتبط، در صورت داشتن مجوز لازم.</li>
+</ul>
+
+<h3>بررسی یک Port مشخص</h3>
+<div class="code-wrapper"><div class="code-label">Linux</div><pre class="code-block"><code>sudo ss -lntup | grep ':22'
+sudo ss -lntup | grep ':80'
+sudo ss -lntup | grep ':5432'</code></pre></div>
+
+<p>این دستورات برای بررسی سرویس‌هایی مانند SSH، Web Server و PostgreSQL مفید هستند.</p>
+
+<h2 id="s8">Packet Capture با tcpdump</h2>
+
+<p>برای Troubleshooting شبکه، گاهی مشاهده وضعیت Socketها کافی نیست. در این شرایط باید Packetهای واقعی شبکه را بررسی کنیم.</p>
+
+<p>ابزار <code>tcpdump</code> امکان Capture و تحلیل ترافیک شبکه را فراهم می‌کند.</p>
+
+<h3>نصب tcpdump</h3>
+<div class="code-wrapper"><div class="code-label">Ubuntu</div><pre class="code-block"><code>sudo apt update
+sudo apt install tcpdump</code></pre></div>
+
+<h3>مشاهده Interfaceها</h3>
+<div class="code-wrapper"><div class="code-label">Linux</div><pre class="code-block"><code>ip addr
+sudo tcpdump -D</code></pre></div>
+
+<h3>مشاهده ترافیک TCP</h3>
+<div class="code-wrapper"><div class="code-label">Linux</div><pre class="code-block"><code>sudo tcpdump -i any tcp</code></pre></div>
+
+<h3>مشاهده ترافیک UDP</h3>
+<div class="code-wrapper"><div class="code-label">Linux</div><pre class="code-block"><code>sudo tcpdump -i any udp</code></pre></div>
+
+<h3>فیلترکردن ترافیک یک Port</h3>
+<div class="code-wrapper"><div class="code-label">Linux</div><pre class="code-block"><code>sudo tcpdump -i any port 53
+sudo tcpdump -i any tcp port 443
+sudo tcpdump -i any udp port 53</code></pre></div>
+
+<h3>ذخیره Packetها در فایل</h3>
+<div class="code-wrapper"><div class="code-label">Linux</div><pre class="code-block"><code>sudo tcpdump -i any -w network-capture.pcap
+tcpdump -r network-capture.pcap</code></pre></div>
+
+<p>فایل PCAP را می‌توان با ابزار Wireshark نیز باز کرد و جزئیات Packetها را به‌صورت گرافیکی بررسی کرد.</p>
+
+<div class="warning"><strong>نکته امنیتی:</strong> Packet Capture ممکن است اطلاعات حساس ارتباطات را در خود داشته باشد. فقط روی شبکه‌ها و سیستم‌هایی Capture انجام دهید که مجوز بررسی آن‌ها را دارید و فایل‌های Capture را با دسترسی مناسب نگهداری کنید.</div>
+
+<h2 id="s9">TCP و UDP در DevOps</h2>
+
+<p>در محیط DevOps، شناخت TCP و UDP برای راه‌اندازی سرویس‌ها، مدیریت Containerها، عیب‌یابی ارتباطات و طراحی زیرساخت ضروری است.</p>
+
+<h3>Docker</h3>
+<p>در Docker، سرویس‌ها از طریق شبکه‌های Container با یکدیگر ارتباط برقرار می‌کنند. هنگام انتشار Port یک Container باید بدانید سرویس موردنظر از TCP استفاده می‌کند یا UDP.</p>
+
+<div class="code-wrapper"><div class="code-label">Docker</div><pre class="code-block"><code># Publish a TCP port
+docker run -d -p 8080:80/tcp nginx
+
+# Publish a UDP port
+docker run -d -p 5353:53/udp your-dns-image</code></pre></div>
+
+<p>برای مثال، اگر یک DNS Server داخل Container اجرا شود، ممکن است لازم باشد UDP و TCP Port 53 را متناسب با نیاز سرویس منتشر کنید.</p>
+
+<h3>Kubernetes</h3>
+<p>در Kubernetes، در تعریف Service می‌توان پروتکل Port را مشخص کرد. مقدار پیش‌فرض Protocol برابر TCP است؛ برای سرویس‌های UDP باید آن را صریحاً تعیین کنید.</p>
+
+<div class="code-wrapper"><div class="code-label">Kubernetes Service YAML</div><pre class="code-block"><code>apiVersion: v1
+kind: Service
+metadata:
+  name: dns-service
+spec:
+  selector:
+    app: dns
+  ports:
+    - name: dns-udp
+      port: 53
+      targetPort: 53
+      protocol: UDP
+    - name: dns-tcp
+      port: 53
+      targetPort: 53
+      protocol: TCP</code></pre></div>
+
+<h3>Firewall</h3>
+<p>در Firewall فقط شماره Port کافی نیست؛ باید Protocol را نیز مشخص کنید. برای مثال، اجازه‌دادن به TCP Port 53 لزوماً به معنی مجازشدن UDP Port 53 نیست.</p>
+
+<div class="code-wrapper"><div class="code-label">UFW</div><pre class="code-block"><code># Allow SSH over TCP
+sudo ufw allow 22/tcp
+
+# Allow DNS over UDP
+sudo ufw allow 53/udp
+
+# Allow DNS over TCP
+sudo ufw allow 53/tcp
+
+# Show firewall rules
+sudo ufw status verbose</code></pre></div>
+
+<h3>Monitoring و Troubleshooting</h3>
+<p>در زمان بروز مشکل ارتباطی، بررسی TCP و UDP می‌تواند به تشخیص محل خطا کمک کند.</p>
+<ul>
+<li>اگر TCP Connection برقرار نمی‌شود، وضعیت Listening، Firewall، Routing و دسترسی مقصد را بررسی کنید.</li>
+<li>اگر DNS Query با مشکل مواجه است، ترافیک UDP و TCP Port 53 را بررسی کنید.</li>
+<li>اگر Packet Loss وجود دارد، Capture و تحلیل Packetها می‌تواند به تشخیص مشکل کمک کند.</li>
+<li>اگر سرویس روی سیستم Listen نمی‌کند، ابتدا Process و Socket آن را بررسی کنید.</li>
+<li>اگر TCP Retransmission زیاد است، احتمال وجود Packet Loss یا مشکل مسیر شبکه را بررسی کنید.</li>
+</ul>
+
+<div class="note"><strong>نکته DevOps:</strong> در Incident Troubleshooting فقط به پیام خطای Application اکتفا نکنید. وضعیت Socket، Protocol، Port، Firewall و Packetهای واقعی شبکه را بررسی کنید تا محل مشکل را دقیق‌تر پیدا کنید.</div>
+
+<h2 id="lab">🧪 Lab عملی</h2>
+
+<div class="exercise">
+<h3>Lab 1: مشاهده TCP و UDP</h3>
+<p>در Ubuntu دستورات زیر را اجرا کنید و خروجی هر کدام را بررسی کنید:</p>
+<div class="code-wrapper"><div class="code-label">Ubuntu</div><pre class="code-block"><code>ss -t
+ss -u
 ss -lntup
-ping -c 4 1.1.1.1
-curl -I https://example.com</code></pre></div><p>اگر دستوری خطا داد، متن خطا را ثبت کنید و مشخص کنید مشکل احتمالاً در کدام بخش است: Interface/IP، Routing، DNS، Transport، TLS یا Application.</p></div><h2 id="cheat">📋 Cheat Sheet</h2><table class="command-table"><thead><tr><th>مفهوم</th><th>نکته</th></tr></thead><tbody><tr><td>ip addr</td><td>IP و Interface</td></tr><tr><td>ip route</td><td>Routing Table</td></tr><tr><td>ss -lntup</td><td>Listening Socketها</td></tr><tr><td>ping</td><td>ICMP Reachability</td></tr><tr><td>traceroute</td><td>مسیر تقریبی</td></tr><tr><td>dig</td><td>DNS Query</td></tr><tr><td>curl -v</td><td>HTTP/TLS Troubleshooting</td></tr><tr><td>tcpdump</td><td>Packet Capture</td></tr></tbody></table><h2 id="learn">🎯 چه چیزی یاد گرفتیم؟</h2><ul><li>مفهوم و اجزای اصلی این مبحث را شناختیم.</li><li>یک روش عملی برای مشاهده یا Troubleshooting آن در Linux یاد گرفتیم.</li><li>ارتباط آن با DevOps، Cloud، Server و Monitoring را درک کردیم.</li></ul><div class="note"><strong>نکته DevOps:</strong> این مبحث را فقط حفظ نکنید. در Lab خود خروجی واقعی Linux را با مدل ذهنی Networking مقایسه کنید؛ این کار بعدها در Docker، Kubernetes، Cloud و Incident Troubleshooting بسیار ارزشمند است.</div></article>
+ip addr
+ip route</code></pre></div>
+<p>پاسخ دهید:</p>
+<ul>
+<li>چه Socketهایی در حالت Listening هستند؟</li>
+<li>کدام سرویس‌ها از TCP استفاده می‌کنند؟</li>
+<li>آیا UDP Socket فعالی مشاهده می‌کنید؟</li>
+<li>آیا می‌توانید Process مربوط به یک Port را شناسایی کنید؟</li>
+</ul>
+</div>
+
+<div class="exercise">
+<h3>Lab 2: ساخت ارتباط TCP با Netcat</h3>
+<p>ابزار Netcat برای ایجاد ارتباط‌های ساده TCP و UDP کاربرد دارد. ابتدا آن را نصب کنید:</p>
+<div class="code-wrapper"><div class="code-label">Ubuntu</div><pre class="code-block"><code>sudo apt update
+sudo apt install netcat-openbsd</code></pre></div>
+<p>در Terminal اول یک TCP Listener روی Port 9000 اجرا کنید:</p>
+<div class="code-wrapper"><div class="code-label">Terminal 1</div><pre class="code-block"><code>nc -l -p 9000</code></pre></div>
+<p>در Terminal دوم به همان سیستم متصل شوید:</p>
+<div class="code-wrapper"><div class="code-label">Terminal 2</div><pre class="code-block"><code>nc 127.0.0.1 9000</code></pre></div>
+<p>حالا در هر Terminal یک متن بنویسید. مشاهده می‌کنید که متن در سمت دیگر نمایش داده می‌شود.</p>
+<p>برای بررسی Socket ایجادشده، در Terminal سوم اجرا کنید:</p>
+<div class="code-wrapper"><div class="code-label">Terminal 3</div><pre class="code-block"><code>ss -tnp | grep 9000</code></pre></div>
+<p>این آزمایش یک ارتباط TCP محلی ایجاد می‌کند و برای فهم Client، Server، Listening Port و Established Connection مفید است.</p>
+</div>
+
+<div class="exercise">
+<h3>Lab 3: ساخت ارتباط UDP با Netcat</h3>
+<p>در Terminal اول یک UDP Listener اجرا کنید:</p>
+<div class="code-wrapper"><div class="code-label">Terminal 1</div><pre class="code-block"><code>nc -u -l -p 9001</code></pre></div>
+<p>در Terminal دوم یک پیام UDP ارسال کنید:</p>
+<div class="code-wrapper"><div class="code-label">Terminal 2</div><pre class="code-block"><code>echo "Hello UDP" | nc -u -w 1 127.0.0.1 9001</code></pre></div>
+<p>در Terminal اول باید پیام را مشاهده کنید. این آزمایش نشان می‌دهد UDP بدون Three-Way Handshake داده را ارسال می‌کند.</p>
+<div class="warning"><strong>توجه:</strong> دریافت پیام در این آزمایش فقط عملکرد ارتباط محلی را نشان می‌دهد. UDP تضمین نمی‌کند که Datagram در همه شرایط به مقصد برسد یا ترتیب دریافت آن حفظ شود.</div>
+</div>
+
+<div class="exercise">
+<h3>Lab 4: مشاهده Handshake با tcpdump</h3>
+<p>در Terminal اول Capture ترافیک TCP روی Port 9000 را شروع کنید:</p>
+<div class="code-wrapper"><div class="code-label">Terminal 1</div><pre class="code-block"><code>sudo tcpdump -i lo -nn tcp port 9000</code></pre></div>
+<p>در Terminal دوم ارتباط TCP آزمایش قبلی را دوباره ایجاد کنید:</p>
+<div class="code-wrapper"><div class="code-label">Terminal 2</div><pre class="code-block"><code>nc 127.0.0.1 9000</code></pre></div>
+<p>در خروجی tcpdump به Flagهای زیر توجه کنید:</p>
+<ul>
+<li><strong>[S]</strong>: SYN</li>
+<li><strong>[S.]</strong>: SYN و ACK</li>
+<li><strong>[.]</strong>: ACK</li>
+<li><strong>[F.]</strong>: FIN و ACK</li>
+<li><strong>[R]</strong>: RST</li>
+</ul>
+<p>سه پیام ابتدایی را پیدا کنید و ترتیب Three-Way Handshake را در گزارش Lab خود بنویسید.</p>
+</div>
+
+<div class="exercise">
+<h3>Lab 5: بررسی DNS با tcpdump</h3>
+<p>در Terminal اول ترافیک DNS را Capture کنید:</p>
+<div class="code-wrapper"><div class="code-label">Terminal 1</div><pre class="code-block"><code>sudo tcpdump -i any -nn port 53</code></pre></div>
+<p>در Terminal دوم یک Query اجرا کنید:</p>
+<div class="code-wrapper"><div class="code-label">Terminal 2</div><pre class="code-block"><code>dig example.com</code></pre></div>
+<p>بررسی کنید Query از UDP استفاده کرده یا TCP. برای آزمایش DNS روی TCP نیز می‌توانید اجرا کنید:</p>
+<div class="code-wrapper"><div class="code-label">Terminal 2</div><pre class="code-block"><code>dig +tcp example.com</code></pre></div>
+<p>خروجی دو آزمایش را مقایسه کنید و تفاوت Protocol را در گزارش خود ثبت کنید.</p>
+</div>
+
+<div class="exercise">
+<h3>Lab 6: بررسی سرویس در Troubleshooting</h3>
+<p>فرض کنید یک سرویس روی TCP Port 8080 اجرا شده است. دستورات زیر را اجرا کنید:</p>
+<div class="code-wrapper"><div class="code-label">Ubuntu</div><pre class="code-block"><code>sudo ss -lntp
+sudo ss -lntp | grep ':8080'
+curl -v http://127.0.0.1:8080
+sudo tcpdump -i lo -nn tcp port 8080</code></pre></div>
+<p>مشخص کنید آیا سرویس روی Port موردنظر Listen می‌کند، آیا اتصال TCP برقرار می‌شود و آیا Application پاسخ HTTP می‌دهد.</p>
+</div>
+
+<h2 id="cheat">📋 Cheat Sheet</h2>
+
+<table class="command-table"><thead><tr><th>دستور</th><th>کاربرد</th></tr></thead><tbody>
+<tr><td><code>ss -t</code></td><td>مشاهده Socketهای TCP</td></tr>
+<tr><td><code>ss -u</code></td><td>مشاهده Socketهای UDP</td></tr>
+<tr><td><code>ss -lntup</code></td><td>مشاهده Listening Portها و Processها</td></tr>
+<tr><td><code>ss -tan</code></td><td>مشاهده Socketهای TCP به‌صورت عددی</td></tr>
+<tr><td><code>ss -uan</code></td><td>مشاهده Socketهای UDP به‌صورت عددی</td></tr>
+<tr><td><code>nc -l -p 9000</code></td><td>ایجاد TCP Listener</td></tr>
+<tr><td><code>nc 127.0.0.1 9000</code></td><td>اتصال TCP به مقصد محلی</td></tr>
+<tr><td><code>nc -u -l -p 9001</code></td><td>ایجاد UDP Listener</td></tr>
+<tr><td><code>tcpdump -i any tcp</code></td><td>مشاهده ترافیک TCP</td></tr>
+<tr><td><code>tcpdump -i any udp</code></td><td>مشاهده ترافیک UDP</td></tr>
+<tr><td><code>tcpdump -nn port 53</code></td><td>مشاهده ترافیک DNS</td></tr>
+<tr><td><code>dig example.com</code></td><td>ارسال DNS Query معمول</td></tr>
+<tr><td><code>dig +tcp example.com</code></td><td>ارسال DNS Query روی TCP</td></tr>
+</tbody></table>
+
+<h2 id="learn">🎯 چه چیزی یاد گرفتیم؟</h2>
+<ul>
+<li>TCP و UDP را به‌عنوان دو پروتکل اصلی لایه Transport شناختیم.</li>
+<li>تفاوت Connection-Oriented و Connectionless را درک کردیم.</li>
+<li>مراحل Three-Way Handshake و پایان اتصال TCP را بررسی کردیم.</li>
+<li>Sequence Number، ACK، Retransmission و Flow Control را شناختیم.</li>
+<li>تفاوت Flow Control و Congestion Control را یاد گرفتیم.</li>
+<li>ساختار Datagram و Header پروتکل UDP را بررسی کردیم.</li>
+<li>کاربرد TCP و UDP در DNS، DHCP، SSH، HTTP، HTTPS و QUIC را شناختیم.</li>
+<li>با دستورات ss، nc، tcpdump و dig ارتباطات شبکه را بررسی کردیم.</li>
+<li>ارتباط این مفاهیم با Docker، Kubernetes، Firewall و Monitoring را درک کردیم.</li>
+</ul>
+
+<div class="note"><strong>نکته DevOps:</strong> در عیب‌یابی شبکه، دانستن شماره Port به‌تنهایی کافی نیست. باید Protocol، وضعیت Socket، مسیر شبکه و Packetهای واقعی را بررسی کنید. این مهارت در مدیریت سرویس‌های Linux، Docker، Kubernetes، Database و Cloud بسیار مهم است.</div>
+
+</article>
+
 <div class="article-footer">
 <a href="subnetting-practice.html" class="btn btn-secondary">← مقاله قبلی</a>
 <a href="../index.html" class="btn btn-secondary">بازگشت به مقالات</a>
 <a href="../../index.html" class="btn btn-primary">صفحه اصلی →</a>
 <a href="linux-ports.html" class="btn btn-primary">مقاله بعدی →</a>
 </div>
+
 </div></section></main>
 <footer><div class="container"><p>© 2026 Z.DevOps — Built while learning DevOps.</p><div class="social-links"><a href="../../index.html">Home</a></div></div></footer>
 </body></html>
