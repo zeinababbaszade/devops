@@ -3,8 +3,8 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<meta name="description" content="آموزش کامل Subnet Mask برای مسیر DevOps و Networking.">
-<meta name="keywords" content="Subnet Mask, Networking, Linux, DevOps">
+<meta name="description" content="آموزش کامل Subnet Mask و Subnetting در IPv4؛ از باینری و Prefix تا محاسبه Network، Broadcast و Hostها با مثال‌های عملی Linux.">
+<meta name="keywords" content="Subnet Mask, Subnetting, CIDR, IPv4, Networking, Linux, DevOps">
 <title>Subnet Mask | Z.DevOps</title>
 <link rel="stylesheet" href="../../style.css">
 <style>.article-wrapper{max-width:900px;margin:auto}
@@ -44,31 +44,403 @@
 <nav><ul class="nav-links">
 <li><a href="../../index.html">Home</a></li>
 <li><a href="../index.html">Articles</a></li>
-<li><a href="../../index.html#projects">Projects</a>
-</li><li><a href="../../index.html#roadmap">Roadmap</a></li>
+<li><a href="../../index.html#projects">Projects</a></li>
+<li><a href="../../index.html#roadmap">Roadmap</a></li>
 <li><a href="../../index.html#about">About</a></li>
 </ul></nav></div></header>
+
 <main><section><div class="container article-wrapper">
 <header class="article-header">
 <div class="badge">NETWORKING · DEVOPS</div>
 <h1>Subnet Mask</h1>
-<p class="article-subtitle">آموزش عمیق و عملی Subnet Mask با مثال‌های واقعی Linux، Troubleshooting و کاربردهای DevOps.</p>
+<p class="article-subtitle">آموزش عمیق و عملی Subnet Mask و Subnetting؛ از درک باینری و Prefix تا طراحی شبکه، محاسبه آدرس‌ها و بررسی آن‌ها در Linux.</p>
 <div class="article-meta">📅 September 2026 &nbsp; · &nbsp; ⏱ Beginner → Intermediate &nbsp; · &nbsp; 🌐 Networking</div>
 </header>
-<div class="toc"><h3>📚 فهرست مطالب</h3><ol><li><a href="#s0">تعریف</a></li><li><a href="#s1">Binary</a></li><li><a href="#s2">Prefix</a></li><li><a href="#s3">Host Count</a></li><li><a href="#s4">مثال /26</a></li><li><a href="#s5">Linux</a></li>
-<li><a href="#lab">Lab عملی</a></li><li><a href="#cheat">Cheat Sheet</a></li><li><a href="#learn">چه چیزی یاد گرفتیم؟</a></li></ol></div>
-<article class="article-body"><h2 id="s0">تعریف</h2><p>Subnet Mask تعیین می‌کند کدام بیت‌های IPv4 Network و کدام Host هستند.</p><h2 id="s1">Binary</h2><p>255.255.255.0 برابر 11111111.11111111.11111111.00000000 است.</p><h2 id="s2">Prefix</h2><p>/24 یعنی 24 بیت Network. بنابراین 192.168.1.10/24 در 192.168.1.0/24 قرار دارد.</p><h2 id="s3">Host Count</h2><p>فرمول معمول 2^HostBits - 2 است؛ /31 و /32 رفتار خاص دارند.</p><h2 id="s4">مثال /26</h2><p>/26 یعنی 6 Host Bit، 64 Address و معمولاً 62 Host قابل استفاده.</p><h2 id="s5">Linux</h2><p>ip addr Prefix را نشان می‌دهد و ipcalc می‌تواند نتیجه را بررسی کند.</p><div class="code-wrapper"><div class="code-label">Linux</div><pre class="code-block"><code>ip addr
-ipcalc 192.168.1.20/24</code></pre></div><h2 id="lab">🧪 Lab عملی</h2><div class="exercise"><h3>تمرین مرحله‌ای</h3><p>در Ubuntu این دستورات را اجرا کنید و برای هر خروجی یک جمله توضیح بنویسید. هدف، فهمیدن رابطه بین تئوری و وضعیت واقعی سیستم است.</p><div class="code-wrapper"><div class="code-label">Ubuntu</div><pre class="code-block"><code>ip addr
-ip route
-ss -lntup
-ping -c 4 1.1.1.1
-curl -I https://example.com</code></pre></div><p>اگر دستوری خطا داد، متن خطا را ثبت کنید و مشخص کنید مشکل احتمالاً در کدام بخش است: Interface/IP، Routing، DNS، Transport، TLS یا Application.</p></div><h2 id="cheat">📋 Cheat Sheet</h2><table class="command-table"><thead><tr><th>مفهوم</th><th>نکته</th></tr></thead><tbody><tr><td>ip addr</td><td>IP و Interface</td></tr><tr><td>ip route</td><td>Routing Table</td></tr><tr><td>ss -lntup</td><td>Listening Socketها</td></tr><tr><td>ping</td><td>ICMP Reachability</td></tr><tr><td>traceroute</td><td>مسیر تقریبی</td></tr><tr><td>dig</td><td>DNS Query</td></tr><tr><td>curl -v</td><td>HTTP/TLS Troubleshooting</td></tr><tr><td>tcpdump</td><td>Packet Capture</td></tr></tbody></table><h2 id="learn">🎯 چه چیزی یاد گرفتیم؟</h2><ul><li>مفهوم و اجزای اصلی این مبحث را شناختیم.</li><li>یک روش عملی برای مشاهده یا Troubleshooting آن در Linux یاد گرفتیم.</li><li>ارتباط آن با DevOps، Cloud، Server و Monitoring را درک کردیم.</li></ul><div class="note"><strong>نکته DevOps:</strong> این مبحث را فقط حفظ نکنید. در Lab خود خروجی واقعی Linux را با مدل ذهنی Networking مقایسه کنید؛ این کار بعدها در Docker، Kubernetes، Cloud و Incident Troubleshooting بسیار ارزشمند است.</div></article>
+
+<div class="toc">
+<h3>📚 فهرست مطالب</h3>
+<ol>
+<li><a href="#s0">Subnet Mask چیست؟</a></li>
+<li><a href="#s1">درک باینری و بیت‌ها</a></li>
+<li><a href="#s2">Prefix و CIDR</a></li>
+<li><a href="#s3">Network Address و Broadcast Address</a></li>
+<li><a href="#s4">محاسبه تعداد آدرس‌ها و Hostها</a></li>
+<li><a href="#s5">مثال کامل Subnet با Prefix /26</a></li>
+<li><a href="#s6">جدول Prefixهای پرکاربرد</a></li>
+<li><a href="#s7">Subnetting و VLSM</a></li>
+<li><a href="#s8">موارد خاص /31 و /32</a></li>
+<li><a href="#s9">Subnet Mask در Linux</a></li>
+<li><a href="#lab">Lab عملی</a></li>
+<li><a href="#troubleshooting">Troubleshooting</a></li>
+<li><a href="#cheat">Cheat Sheet</a></li>
+<li><a href="#learn">چه چیزی یاد گرفتیم؟</a></li>
+</ol>
+</div>
+
+<article class="article-body">
+
+<h2 id="s0">Subnet Mask چیست؟</h2>
+<p>Subnet Mask یا ماسک شبکه مشخص می‌کند کدام بیت‌های یک آدرس IPv4 به بخش Network و کدام بیت‌ها به بخش Host تعلق دارند. به کمک این تقسیم‌بندی می‌توان یک شبکه بزرگ را به چند شبکه کوچک‌تر تقسیم کرد؛ این فرایند را <strong>Subnetting</strong> می‌نامیم.</p>
+
+<p>برای مثال، آدرس <code>192.168.1.25/24</code> یعنی آدرس دستگاه برابر با <code>192.168.1.25</code> است و 24 بیت ابتدایی آن بخش شبکه را مشخص می‌کند. در این حالت Subnet Mask برابر با <code>255.255.255.0</code> و آدرس شبکه برابر با <code>192.168.1.0</code> است.</p>
+
+<p>Subnetting در طراحی شبکه‌های سازمانی، جداسازی Serverها، شبکه‌های مدیریت، VLANها، شبکه‌های Cloud، Subnetهای ماشین‌های مجازی و طراحی شبکه‌های Docker و Kubernetes اهمیت دارد.</p>
+
+<div class="note">
+<strong>نکته مهم:</strong> Subnet Mask به‌تنهایی مسیر ارتباط را تعیین نمی‌کند. سیستم با استفاده از آدرس IP و Prefix، تشخیص می‌دهد مقصد در شبکه محلی قرار دارد یا باید بسته را به Router یا Default Gateway بفرستد.
+</div>
+
+<h2 id="s1">درک باینری و بیت‌ها</h2>
+<p>IPv4 یک آدرس 32 بیتی است. این 32 بیت برای خوانایی به چهار بخش 8 بیتی تقسیم می‌شوند که به هر بخش یک Octet می‌گوییم. هر Octet در نمایش معمول IPv4 عددی بین 0 تا 255 دارد.</p>
+
+<p>هر بیت می‌تواند مقدار 0 یا 1 داشته باشد. ارزش بیت‌های یک Octet از چپ به راست برابر با 128، 64، 32، 16، 8، 4، 2 و 1 است.</p>
+
+<table class="command-table">
+<thead><tr><th>باینری</th><th>محاسبه</th><th>ده‌دهی</th></tr></thead>
+<tbody>
+<tr><td><code>10000000</code></td><td>128</td><td>128</td></tr>
+<tr><td><code>11000000</code></td><td>128 + 64</td><td>192</td></tr>
+<tr><td><code>11100000</code></td><td>128 + 64 + 32</td><td>224</td></tr>
+<tr><td><code>11110000</code></td><td>128 + 64 + 32 + 16</td><td>240</td></tr>
+<tr><td><code>11111000</code></td><td>128 + 64 + 32 + 16 + 8</td><td>248</td></tr>
+<tr><td><code>11111100</code></td><td>128 + 64 + 32 + 16 + 8 + 4</td><td>252</td></tr>
+<tr><td><code>11111110</code></td><td>128 + 64 + 32 + 16 + 8 + 4 + 2</td><td>254</td></tr>
+<tr><td><code>11111111</code></td><td>مجموع همه بیت‌ها</td><td>255</td></tr>
+</tbody>
+</table>
+
+<p>در Subnet Mask، بیت‌های 1 از سمت چپ بخش Network را نشان می‌دهند و بیت‌های 0 از سمت راست بخش Host را مشخص می‌کنند. در ماسک استاندارد، بیت‌های 1 باید پشت سر هم و قبل از بیت‌های 0 باشند.</p>
+
+<div class="code-wrapper">
+<div class="code-label">Binary example</div>
+<pre class="code-block"><code>IP Address:  192.168.1.25
+Binary:      11000000.10101000.00000001.00011001
+
+Subnet Mask: 255.255.255.0
+Binary:      11111111.11111111.11111111.00000000
+
+Network bits: 24
+Host bits:     8</code></pre>
+</div>
+
+<h2 id="s2">Prefix و CIDR</h2>
+<p>به‌جای نوشتن Subnet Mask به‌صورت چهار عدد ده‌دهی، معمولاً از Prefix Length یا CIDR استفاده می‌کنیم. عدد بعد از علامت `/` تعداد بیت‌های Network را نشان می‌دهد.</p>
+
+<p>برای نمونه، `/24` یعنی 24 بیت برای Network و 8 بیت برای Host باقی مانده است. چون IPv4 مجموعاً 32 بیت دارد، تعداد بیت‌های Host از این رابطه به دست می‌آید:</p>
+
+<div class="code-wrapper">
+<div class="code-label">Formula</div>
+<pre class="code-block"><code>Host Bits = 32 - Prefix Length</code></pre>
+</div>
+
+<p>چند نمونه از تبدیل Prefix به Subnet Mask:</p>
+<table class="command-table">
+<thead><tr><th>Prefix</th><th>Subnet Mask</th><th>بیت Network</th><th>بیت Host</th></tr></thead>
+<tbody>
+<tr><td><code>/8</code></td><td><code>255.0.0.0</code></td><td>8</td><td>24</td></tr>
+<tr><td><code>/16</code></td><td><code>255.255.0.0</code></td><td>16</td><td>16</td></tr>
+<tr><td><code>/24</code></td><td><code>255.255.255.0</code></td><td>24</td><td>8</td></tr>
+<tr><td><code>/25</code></td><td><code>255.255.255.128</code></td><td>25</td><td>7</td></tr>
+<tr><td><code>/26</code></td><td><code>255.255.255.192</code></td><td>26</td><td>6</td></tr>
+<tr><td><code>/27</code></td><td><code>255.255.255.224</code></td><td>27</td><td>5</td></tr>
+<tr><td><code>/28</code></td><td><code>255.255.255.240</code></td><td>28</td><td>4</td></tr>
+<tr><td><code>/30</code></td><td><code>255.255.255.252</code></td><td>30</td><td>2</td></tr>
+</tbody>
+</table>
+
+<div class="note">
+<strong>یادآوری:</strong> هرچه Prefix بزرگ‌تر باشد، بیت‌های بیشتری به Network اختصاص می‌یابد و تعداد آدرس‌های هر Subnet کمتر می‌شود. برای مثال، یک شبکه `/24` از چهار شبکه `/26` تشکیل می‌شود.
+</div>
+
+<h2 id="s3">Network Address و Broadcast Address</h2>
+<p>هر Subnet IPv4 معمولی دو آدرس ویژه دارد:</p>
+<ul>
+<li><strong>Network Address:</strong> آدرسی که تمام بیت‌های Host آن صفر است و خود Subnet را مشخص می‌کند.</li>
+<li><strong>Broadcast Address:</strong> آدرسی که تمام بیت‌های Host آن یک است و برای ارسال به تمام دستگاه‌های همان Subnet استفاده می‌شود.</li>
+</ul>
+
+<p>در یک Subnet معمولی، آدرس‌های بین Network Address و Broadcast Address برای تخصیص به Interfaceهای میزبان استفاده می‌شوند.</p>
+
+<p>مثلاً در شبکه <code>192.168.1.0/24</code>:</p>
+<ul>
+<li>Network Address: <code>192.168.1.0</code></li>
+<li>اولین آدرس قابل تخصیص معمول: <code>192.168.1.1</code></li>
+<li>آخرین آدرس قابل تخصیص معمول: <code>192.168.1.254</code></li>
+<li>Broadcast Address: <code>192.168.1.255</code></li>
+</ul>
+
+<p>برای محاسبه Network Address، IP را با Subnet Mask به‌صورت بیتی AND می‌کنیم. برای محاسبه Broadcast، تمام بیت‌های Host را روی 1 قرار می‌دهیم.</p>
+
+<div class="code-wrapper">
+<div class="code-label">Conceptual calculation</div>
+<pre class="code-block"><code>IP Address:       192.168.1.25
+Subnet Mask:      255.255.255.0
+Network Address:  192.168.1.0
+Broadcast:        192.168.1.255</code></pre>
+</div>
+
+<h2 id="s4">محاسبه تعداد آدرس‌ها و Hostها</h2>
+<p>اگر تعداد بیت‌های Host را بدانیم، تعداد کل آدرس‌های Subnet از رابطه زیر محاسبه می‌شود:</p>
+
+<div class="code-wrapper">
+<div class="code-label">Formula</div>
+<pre class="code-block"><code>Total Addresses = 2 ^ Host Bits</code></pre>
+</div>
+
+<p>در Subnetهای معمول IPv4، دو آدرس برای Network و Broadcast کنار گذاشته می‌شوند؛ بنابراین تعداد Hostهای قابل تخصیص معمولاً برابر است با:</p>
+
+<div class="code-wrapper">
+<div class="code-label">Usable hosts</div>
+<pre class="code-block"><code>Usable Hosts = (2 ^ Host Bits) - 2</code></pre>
+</div>
+
+<p>برای مثال، در یک شبکه `/26` شش بیت Host داریم:</p>
+<ul>
+<li>تعداد کل آدرس‌ها: <code>2^6 = 64</code></li>
+<li>تعداد Hostهای قابل تخصیص معمول: <code>64 - 2 = 62</code></li>
+</ul>
+
+<div class="warning">
+<strong>استثناها:</strong> فرمول کسر دو آدرس برای همه Prefixها به‌صورت یکسان کاربرد ندارد. در IPv4، `/31` در لینک‌های Point-to-Point می‌تواند هر دو آدرس را برای دو سر لینک استفاده کند و `/32` یک آدرس منفرد را مشخص می‌کند.
+</div>
+
+<h2 id="s5">مثال کامل Subnet با Prefix /26</h2>
+<p>فرض کنیم آدرس زیر را داریم:</p>
+
+<div class="code-wrapper">
+<div class="code-label">Given</div>
+<pre class="code-block"><code>192.168.1.70/26</code></pre>
+</div>
+
+<p>مرحله اول: Prefix برابر `/26` است؛ بنابراین 26 بیت Network و 6 بیت Host داریم. Subnet Mask آن برابر با <code>255.255.255.192</code> است.</p>
+
+<p>مرحله دوم: اندازه هر بلوک در Octet آخر از رابطه زیر محاسبه می‌شود:</p>
+
+<div class="code-wrapper">
+<div class="code-label">Block size</div>
+<pre class="code-block"><code>Block Size = 256 - 192 = 64</code></pre>
+</div>
+
+<p>پس Subnetها در Octet آخر با فاصله 64 شروع می‌شوند: 0، 64، 128 و 192. عدد 70 در بازه 64 تا 127 قرار دارد؛ بنابراین شبکه آن `192.168.1.64/26` است.</p>
+
+<table class="command-table">
+<thead><tr><th>مشخصه</th><th>مقدار</th></tr></thead>
+<tbody>
+<tr><td>IP داده‌شده</td><td><code>192.168.1.70/26</code></td></tr>
+<tr><td>Subnet Mask</td><td><code>255.255.255.192</code></td></tr>
+<tr><td>Network Address</td><td><code>192.168.1.64</code></td></tr>
+<tr><td>First Usable Host</td><td><code>192.168.1.65</code></td></tr>
+<tr><td>Last Usable Host</td><td><code>192.168.1.126</code></td></tr>
+<tr><td>Broadcast Address</td><td><code>192.168.1.127</code></td></tr>
+<tr><td>Total Addresses</td><td>64</td></tr>
+<tr><td>Usable Hosts</td><td>62</td></tr>
+</tbody>
+</table>
+
+<p>چهار Subnet حاصل از تقسیم شبکه `192.168.1.0/24` به چهار شبکه `/26` عبارت‌اند از:</p>
+
+<table class="command-table">
+<thead><tr><th>Subnet</th><th>Network</th><th>Host Range معمول</th><th>Broadcast</th></tr></thead>
+<tbody>
+<tr><td>1</td><td><code>192.168.1.0/26</code></td><td><code>.1 - .62</code></td><td><code>.63</code></td></tr>
+<tr><td>2</td><td><code>192.168.1.64/26</code></td><td><code>.65 - .126</code></td><td><code>.127</code></td></tr>
+<tr><td>3</td><td><code>192.168.1.128/26</code></td><td><code>.129 - .190</code></td><td><code>.191</code></td></tr>
+<tr><td>4</td><td><code>192.168.1.192/26</code></td><td><code>.193 - .254</code></td><td><code>.255</code></td></tr>
+</tbody>
+</table>
+
+<h2 id="s6">جدول Prefixهای پرکاربرد</h2>
+<table class="command-table">
+<thead><tr><th>Prefix</th><th>Subnet Mask</th><th>کل آدرس‌ها</th><th>Host قابل تخصیص معمول</th></tr></thead>
+<tbody>
+<tr><td><code>/24</code></td><td><code>255.255.255.0</code></td><td>256</td><td>254</td></tr>
+<tr><td><code>/25</code></td><td><code>255.255.255.128</code></td><td>128</td><td>126</td></tr>
+<tr><td><code>/26</code></td><td><code>255.255.255.192</code></td><td>64</td><td>62</td></tr>
+<tr><td><code>/27</code></td><td><code>255.255.255.224</code></td><td>32</td><td>30</td></tr>
+<tr><td><code>/28</code></td><td><code>255.255.255.240</code></td><td>16</td><td>14</td></tr>
+<tr><td><code>/29</code></td><td><code>255.255.255.248</code></td><td>8</td><td>6</td></tr>
+<tr><td><code>/30</code></td><td><code>255.255.255.252</code></td><td>4</td><td>2</td></tr>
+</tbody>
+</table>
+
+<h2 id="s7">Subnetting و VLSM</h2>
+<p>Subnetting یعنی تقسیم یک شبکه به چند Subnet کوچک‌تر. در روش VLSM یا Variable Length Subnet Mask می‌توان برای هر بخش شبکه Prefix متفاوتی انتخاب کرد؛ در نتیجه آدرس‌ها متناسب با نیاز هر بخش مصرف می‌شوند.</p>
+
+<p>فرض کنیم شبکه‌ای با آدرس <code>192.168.10.0/24</code> داریم و باید آن را برای سه بخش تقسیم کنیم:</p>
+<ul>
+<li>بخش اول به حدود 100 آدرس نیاز دارد؛ یک `/25` با 126 Host قابل تخصیص مناسب است.</li>
+<li>بخش دوم به حدود 50 آدرس نیاز دارد؛ یک `/26` با 62 Host قابل تخصیص مناسب است.</li>
+<li>بخش سوم به حدود 20 آدرس نیاز دارد؛ یک `/27` با 30 Host قابل تخصیص مناسب است.</li>
+</ul>
+
+<p>یکی از تخصیص‌های ممکن، با شروع از بزرگ‌ترین Subnet، به شکل زیر است:</p>
+
+<table class="command-table">
+<thead><tr><th>بخش</th><th>Subnet</th><th>Hostهای قابل تخصیص معمول</th></tr></thead>
+<tbody>
+<tr><td>بخش اول</td><td><code>192.168.10.0/25</code></td><td>126</td></tr>
+<tr><td>بخش دوم</td><td><code>192.168.10.128/26</code></td><td>62</td></tr>
+<tr><td>بخش سوم</td><td><code>192.168.10.192/27</code></td><td>30</td></tr>
+</tbody>
+</table>
+
+<p>در طراحی واقعی، علاوه بر تعداد دستگاه‌ها باید برای Gateway، تجهیزات شبکه، رشد آینده و آدرس‌های رزروشده نیز ظرفیت در نظر گرفت.</p>
+
+<h2 id="s8">موارد خاص /31 و /32</h2>
+<h3>Prefix /31</h3>
+<p>یک شبکه `/31` شامل دو آدرس است. در لینک‌های Point-to-Point که فقط دو سر ارتباط وجود دارد، طبق روش‌های استاندارد می‌توان هر دو آدرس را برای دو سر لینک استفاده کرد؛ بنابراین مانند Subnet معمولی، Network و Broadcast جداگانه کنار گذاشته نمی‌شوند.</p>
+
+<h3>Prefix /32</h3>
+<p>`/32` فقط یک آدرس IPv4 را مشخص می‌کند. این Prefix در Routeهای مربوط به یک Host، Loopbackها و برخی تنظیمات شبکه استفاده می‌شود. `/32` یک Subnet چندمیزبانه معمولی نیست.</p>
+
+<div class="note">
+<strong>نکته:</strong> هنگام محاسبه Subnet، ابتدا مشخص کن شبکه برای چه کاربردی است. در شبکه‌های LAN معمولی، فرمول رایج Hostها مناسب است؛ اما در لینک‌های Point-to-Point و Routeهای تک‌آدرسی باید رفتار Prefixهای خاص را در نظر گرفت.
+</div>
+
+<h2 id="s9">Subnet Mask در Linux</h2>
+<p>در Linux می‌توان آدرس IP و Prefix هر Interface را با دستور <code>ip addr</code> مشاهده کرد. در خروجی، آدرسی مانند <code>192.168.1.70/26</code> نشان می‌دهد Interface دارای آن IP و Prefix است.</p>
+
+<div class="code-wrapper">
+<div class="code-label">Ubuntu</div>
+<pre class="code-block"><code>ip addr
+ip -br addr
+ip route</code></pre>
+</div>
+
+<p>برای دیدن مسیرهای IPv4:</p>
+<div class="code-wrapper">
+<div class="code-label">Ubuntu</div>
+<pre class="code-block"><code>ip -4 route</code></pre>
+</div>
+
+<p>برای بررسی اینکه Linux برای رسیدن به یک مقصد از چه مسیر و Interfaceای استفاده می‌کند:</p>
+<div class="code-wrapper">
+<div class="code-label">Ubuntu</div>
+<pre class="code-block"><code>ip route get 192.168.1.100
+ip route get 1.1.1.1</code></pre>
+</div>
+
+<p>اگر ابزار `ipcalc` نصب باشد، می‌توان از آن برای بررسی محاسبات Subnet استفاده کرد:</p>
+<div class="code-wrapper">
+<div class="code-label">Ubuntu</div>
+<pre class="code-block"><code>sudo apt update
+sudo apt install ipcalc
+ipcalc 192.168.1.70/26</code></pre>
+</div>
+
+<div class="note">
+<strong>توجه:</strong> دستورات بالا برای مشاهده و تحلیل هستند. در این Lab نیازی به تغییر IP یا Subnet Mask کارت شبکه واقعی خودت نیست؛ تغییر تنظیمات شبکه از راه دور ممکن است اتصال SSH یا دسترسی به ماشین را قطع کند.
+</div>
+
+<h2 id="lab">🧪 Lab عملی</h2>
+<div class="exercise">
+<h3>تمرین 1 — بررسی تنظیمات فعلی Ubuntu</h3>
+<p>این دستورات را اجرا کن و خروجی را در یادداشت‌هایت ثبت کن:</p>
+<div class="code-wrapper">
+<div class="code-label">Ubuntu</div>
+<pre class="code-block"><code>ip -br addr
+ip -4 route
+ip route get 1.1.1.1</code></pre>
+</div>
+<p>به این پرسش‌ها پاسخ بده:</p>
+<ul>
+<li>کدام Interface آدرس IPv4 دارد؟</li>
+<li>آدرس آن با چه Prefixی تنظیم شده است؟</li>
+<li>Default Gateway چیست؟</li>
+<li>برای رسیدن به `1.1.1.1` از کدام Interface استفاده می‌شود؟</li>
+</ul>
+
+<h3>تمرین 2 — محاسبه دستی Subnet</h3>
+<p>بدون استفاده از ابزار محاسبه، مشخصات شبکه زیر را پیدا کن:</p>
+<div class="code-wrapper">
+<div class="code-label">Exercise</div>
+<pre class="code-block"><code>IP Address: 10.20.30.77/27</code></pre>
+</div>
+<p>موارد زیر را در پاسخ بنویس:</p>
+<ul>
+<li>Subnet Mask</li>
+<li>تعداد بیت‌های Host</li>
+<li>تعداد کل آدرس‌ها</li>
+<li>Network Address</li>
+<li>اولین و آخرین Host قابل تخصیص معمول</li>
+<li>Broadcast Address</li>
+</ul>
+
+<h3>تمرین 3 — بررسی پاسخ با ipcalc</h3>
+<p>پس از انجام محاسبه دستی، پاسخ را با ابزار بررسی کن:</p>
+<div class="code-wrapper">
+<div class="code-label">Ubuntu</div>
+<pre class="code-block"><code>ipcalc 10.20.30.77/27</code></pre>
+</div>
+<p>اگر نتیجه با محاسبه دستی متفاوت بود، بررسی کن که اندازه بلوک و بازه Subnet را درست پیدا کرده باشی.</p>
+
+<h3>تمرین 4 — مقایسه دو IP</h3>
+<p>فرض کن دو دستگاه این آدرس‌ها را دارند:</p>
+<div class="code-wrapper">
+<div class="code-label">Exercise</div>
+<pre class="code-block"><code>Host A: 192.168.5.20/24
+Host B: 192.168.5.200/24</code></pre>
+</div>
+<p>آیا هر دو در یک Subnet قرار دارند؟ حالا Prefix هر دو را به `/26` تغییر بده و دوباره بررسی کن. توضیح بده چرا نتیجه تغییر می‌کند یا نمی‌کند.</p>
+</div>
+
+<h2 id="troubleshooting">Troubleshooting: خطاهای رایج در Subnetting</h2>
+<ul>
+<li><strong>Prefix اشتباه:</strong> دو دستگاه ممکن است IPهای ظاهراً نزدیک داشته باشند، اما به دلیل Prefix متفاوت یا نادرست در Subnetهای جدا قرار بگیرند.</li>
+<li><strong>Gateway خارج از Subnet:</strong> در شبکه‌های معمول، Gateway باید از طریق تنظیمات لایه دوم قابل دسترسی باشد؛ تنظیم Prefix اشتباه می‌تواند باعث شود سیستم نتواند Gateway را پیدا کند.</li>
+<li><strong>هم‌پوشانی Subnetها:</strong> در طراحی شبکه، دو Subnet نباید به‌صورت ناخواسته بازه‌های آدرس هم‌پوشان داشته باشند؛ این موضوع می‌تواند Routing را مبهم یا نادرست کند.</li>
+<li><strong>اشتباه گرفتن Network و Host:</strong> آدرس Network و Broadcast در Subnetهای معمول برای تخصیص به Host استفاده نمی‌شوند.</li>
+<li><strong>فرض کردن اینکه هر خطای Ping مربوط به Subnet است:</strong> فایروال، Route، خاموش بودن مقصد یا مسدود بودن ICMP نیز می‌تواند باعث پاسخ نگرفتن Ping شود.</li>
+</ul>
+
+<p>برای شروع عیب‌یابی، ابتدا آدرس و Prefix را بررسی کن، سپس Route انتخاب‌شده را ببین و در نهایت ارتباط را آزمایش کن:</p>
+<div class="code-wrapper">
+<div class="code-label">Ubuntu troubleshooting</div>
+<pre class="code-block"><code>ip -br addr
+ip -4 route
+ip route get <destination-ip>
+ping -c 4 <destination-ip></code></pre>
+</div>
+
+<h2 id="cheat">📋 Cheat Sheet</h2>
+<table class="command-table">
+<thead><tr><th>مفهوم یا دستور</th><th>کاربرد</th></tr></thead>
+<tbody>
+<tr><td><code>/24</code></td><td>24 بیت Network و 8 بیت Host</td></tr>
+<tr><td><code>ip addr</code></td><td>نمایش IP و Prefix Interfaceها</td></tr>
+<tr><td><code>ip -br addr</code></td><td>نمایش خلاصه Interfaceها و آدرس‌ها</td></tr>
+<tr><td><code>ip -4 route</code></td><td>نمایش Routeهای IPv4</td></tr>
+<tr><td><code>ip route get IP</code></td><td>بررسی مسیر انتخاب‌شده برای مقصد</td></tr>
+<tr><td><code>ipcalc IP/PREFIX</code></td><td>محاسبه Network، Broadcast و Host Range</td></tr>
+<tr><td><code>2^HostBits</code></td><td>تعداد کل آدرس‌های Subnet</td></tr>
+<tr><td><code>2^HostBits - 2</code></td><td>تعداد Hostهای قابل تخصیص معمول در IPv4</td></tr>
+</tbody>
+</table>
+
+<h2 id="learn">🎯 چه چیزی یاد گرفتیم؟</h2>
+<ul>
+<li>فهمیدیم Subnet Mask چگونه بخش Network و Host آدرس IPv4 را مشخص می‌کند.</li>
+<li>تبدیل Prefix به Subnet Mask و ارتباط آن با تعداد بیت‌های Host را یاد گرفتیم.</li>
+<li>روش محاسبه Network Address، Broadcast Address و بازه Hostها را بررسی کردیم.</li>
+<li>با مثال `/26` و تقسیم یک `/24` به چند Subnet آشنا شدیم.</li>
+<li>مفهوم VLSM و انتخاب Prefix متناسب با نیاز هر بخش را یاد گرفتیم.</li>
+<li>با دستورات Linux برای مشاهده و بررسی آدرس‌ها و Routeها آشنا شدیم.</li>
+</ul>
+
+<div class="note">
+<strong>نکته DevOps:</strong> قبل از ساخت VM، تعریف VLAN، طراحی شبکه Cloud یا تنظیم شبکه Docker، محدوده آدرس‌ها و Prefix را مشخص کن. ثبت Network Address، Host Range، Gateway و هدف هر Subnet در مستندات پروژه، از بسیاری از خطاهای شبکه جلوگیری می‌کند.
+</div>
+
+</article>
+
 <div class="article-footer">
 <a href="network-private-public-ip.html" class="btn btn-secondary">← مقاله قبلی</a>
 <a href="../index.html" class="btn btn-secondary">بازگشت به مقالات</a>
 <a href="../../index.html" class="btn btn-primary">صفحه اصلی →</a>
 <a href="network-cidr.html" class="btn btn-primary">مقاله بعدی →</a>
 </div>
+
 </div></section></main>
 <footer><div class="container"><p>© 2026 Z.DevOps — Built while learning DevOps.</p><div class="social-links"><a href="../../index.html">Home</a></div></div></footer>
-</body></html>
+</body>
+</html>
