@@ -1,13 +1,15 @@
+
 <!DOCTYPE html>
 <html lang="fa" dir="rtl">
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<meta name="description" content="آموزش کامل Routing Table برای مسیر DevOps و Networking.">
-<meta name="keywords" content="Routing Table, Networking, Linux, DevOps">
+<meta name="description" content="آموزش کامل Routing Table در Linux؛ آشنایی با Route، Next Hop، Metric، Longest Prefix Match، دستورات ip route و عیب‌یابی شبکه برای DevOps.">
+<meta name="keywords" content="Routing Table, Linux Route, ip route, Static Route, Default Route, Networking, DevOps">
 <title>Routing Table | Z.DevOps</title>
 <link rel="stylesheet" href="../../style.css">
-<style>.article-wrapper{max-width:900px;margin:auto}
+<style>
+.article-wrapper{max-width:900px;margin:auto}
 .article-header{text-align:center;margin-bottom:70px}
 .article-header .badge{margin-bottom:20px}
 .article-header h1{font-size:clamp(38px,6vw,60px);line-height:1.2;margin-bottom:20px}
@@ -15,14 +17,18 @@
 .article-subtitle{color:var(--text-secondary);font-size:18px;max-width:700px;margin:auto}
 .article-meta{margin-top:20px;color:#64748b;font-size:13px}
 .toc{background:var(--card);border:1px solid var(--border);border-radius:14px;padding:25px 30px;margin-bottom:55px}
-.toc h3{margin-bottom:15px}.toc ol{margin:0;padding-right:22px}.toc li{margin-bottom:8px}
-.toc a{color:var(--text-secondary);transition:.2s}.toc a:hover{color:var(--primary)}
+.toc h3{margin-bottom:15px}
+.toc ol{margin:0;padding-right:22px}
+.toc li{margin-bottom:8px}
+.toc a{color:var(--text-secondary);transition:.2s}
+.toc a:hover{color:var(--primary)}
 .article-body{text-align:right;font-family:"Vazirmatn","Tahoma",sans-serif}
 .article-body h2{font-size:30px;margin-top:65px;margin-bottom:20px;padding-bottom:10px;border-bottom:1px solid var(--border)}
 .article-body h3{font-size:21px;margin-top:35px;margin-bottom:12px}
 .article-body p{color:#cbd5e1;font-size:16px;line-height:2;margin-bottom:20px}
 .article-body ul,.article-body ol{color:#cbd5e1;line-height:2;margin-bottom:25px;padding-right:25px}
-.article-body li{margin-bottom:7px}.article-body strong{color:#f8fafc}
+.article-body li{margin-bottom:7px}
+.article-body strong{color:#f8fafc}
 .code-wrapper{position:relative;margin:20px 0 28px}
 .code-label{direction:ltr;text-align:left;background:#111827;color:#64748b;padding:7px 15px;border-radius:8px 8px 0 0;font-family:Consolas,monospace;font-size:12px;border:1px solid rgba(148,163,184,.15);border-bottom:none}
 .code-block{direction:ltr;text-align:left;background:#020617;border:1px solid rgba(148,163,184,.15);border-radius:0 0 8px 8px;padding:20px;overflow-x:auto;margin:0}
@@ -32,42 +38,1240 @@
 .command-table{width:100%;border-collapse:collapse;margin:25px 0 35px;border-radius:10px}
 .command-table th,.command-table td{padding:13px 15px;border-bottom:1px solid var(--border);text-align:right}
 .command-table th{background:var(--card);color:var(--primary);font-weight:600}
-.command-table td{color:#cbd5e1}.command-table code{direction:ltr;display:inline-block;background:rgba(148,163,184,.08);padding:3px 7px;border-radius:5px;color:#e2e8f0;font-family:Consolas,monospace}
+.command-table td{color:#cbd5e1}
+.command-table code{direction:ltr;display:inline-block;background:rgba(148,163,184,.08);padding:3px 7px;border-radius:5px;color:#e2e8f0;font-family:Consolas,monospace}
 .exercise{background:linear-gradient(135deg,rgba(56,189,248,.08),rgba(14,165,233,.02));border:1px solid rgba(56,189,248,.18);border-radius:14px;padding:28px;margin:35px 0}
 .exercise h3{margin-top:0;color:var(--primary)}
 .article-footer{margin-top:80px;padding-top:30px;border-top:1px solid var(--border);display:flex;justify-content:space-between;align-items:center;gap:15px;flex-wrap:wrap}
-@media(max-width:650px){.article-header h1{font-size:38px}.article-body h2{font-size:25px}.article-body p{font-size:15px}.command-table{font-size:13px}}</style>
+@media(max-width:650px){
+.article-header h1{font-size:38px}
+.article-body h2{font-size:25px}
+.article-body p{font-size:15px}
+.command-table{font-size:13px}
+}
+</style>
 </head>
+
 <body>
-<header class="navbar"><div class="container navbar-inner">
+
+<header class="navbar">
+<div class="container navbar-inner">
 <a href="../../index.html" class="logo">Z<span>.DevOps</span></a>
-<nav><ul class="nav-links">
+<nav>
+<ul class="nav-links">
 <li><a href="../../index.html">Home</a></li>
 <li><a href="../index.html">Articles</a></li>
-<li><a href="../../index.html#projects">Projects</a>
-</li><li><a href="../../index.html#roadmap">Roadmap</a></li>
+<li><a href="../../index.html#projects">Projects</a></li>
+<li><a href="../../index.html#roadmap">Roadmap</a></li>
 <li><a href="../../index.html#about">About</a></li>
-</ul></nav></div></header>
-<main><section><div class="container article-wrapper">
+</ul>
+</nav>
+</div>
+</header>
+
+<main>
+<section>
+<div class="container article-wrapper">
+
 <header class="article-header">
 <div class="badge">NETWORKING · DEVOPS</div>
 <h1>Routing Table</h1>
-<p class="article-subtitle">آموزش عمیق و عملی Routing Table با مثال‌های واقعی Linux، Troubleshooting و کاربردهای DevOps.</p>
+<p class="article-subtitle">
+آموزش عمیق و عملی Routing Table در Linux؛ یادگیری نحوه انتخاب مسیر بسته‌های شبکه، آشنایی با Route، Gateway، Metric و Longest Prefix Match همراه با دستورات واقعی و تمرین‌های کاربردی.
+</p>
 <div class="article-meta">📅 September 2026 &nbsp; · &nbsp; ⏱ Beginner → Intermediate &nbsp; · &nbsp; 🌐 Networking</div>
 </header>
-<div class="toc"><h3>📚 فهرست مطالب</h3><ol><li><a href="#s0">تعریف</a></li><li><a href="#s1">اجزا</a></li><li><a href="#s2">Longest Prefix</a></li><li><a href="#s3">Linux</a></li><li><a href="#s4">Troubleshooting</a></li>
-<li><a href="#lab">Lab عملی</a></li><li><a href="#cheat">Cheat Sheet</a></li><li><a href="#learn">چه چیزی یاد گرفتیم؟</a></li></ol></div>
-<article class="article-body"><h2 id="s0">تعریف</h2><p>Routing Table مجموعه Routeهایی است که سیستم برای Forward کردن Packet استفاده می‌کند.</p><h2 id="s1">اجزا</h2><p>Destination Prefix، Next Hop، Interface، Metric و Scope از فیلدهای مهم هستند.</p><h2 id="s2">Longest Prefix</h2><p>Prefix دقیق‌تر معمولاً بر Prefix عمومی‌تر مقدم است.</p><h2 id="s3">Linux</h2><p>ip route show جدول را نمایش می‌دهد و ip route get DEST تصمیم Route را نشان می‌دهد.</p><h2 id="s4">Troubleshooting</h2><p>IP، Prefix، Gateway، Route و Interface را بررسی کنید؛ وجود Default Route به تنهایی کافی نیست.</p><h2 id="lab">🧪 Lab عملی</h2><div class="exercise"><h3>تمرین مرحله‌ای</h3><p>در Ubuntu این دستورات را اجرا کنید و برای هر خروجی یک جمله توضیح بنویسید. هدف، فهمیدن رابطه بین تئوری و وضعیت واقعی سیستم است.</p><div class="code-wrapper"><div class="code-label">Ubuntu</div><pre class="code-block"><code>ip addr
+
+<div class="toc">
+<h3>📚 فهرست مطالب</h3>
+<ol>
+<li><a href="#s0">Routing Table چیست؟</a></li>
+<li><a href="#s1">اجزای یک Route</a></li>
+<li><a href="#s2">انواع Route</a></li>
+<li><a href="#s3">Longest Prefix Match</a></li>
+<li><a href="#s4">Metric و انتخاب مسیر</a></li>
+<li><a href="#s5">مشاهده Routing Table در Linux</a></li>
+<li><a href="#s6">اضافه و حذف Route</a></li>
+<li><a href="#s7">Routing Table در IPv6</a></li>
+<li><a href="#s8">Routing و ارتباط با شبکه‌های DevOps</a></li>
+<li><a href="#s9">Troubleshooting</a></li>
+<li><a href="#lab">Lab عملی</a></li>
+<li><a href="#cheat">Cheat Sheet</a></li>
+<li><a href="#learn">چه چیزی یاد گرفتیم؟</a></li>
+</ol>
+</div>
+
+<article class="article-body">
+
+<h2 id="s0">1. Routing Table چیست؟</h2>
+
+<p>
+در مقاله قبلی با <strong>Default Gateway</strong> آشنا شدیم. حالا می‌خواهیم ببینیم سیستم‌عامل از کجا متوجه می‌شود برای رسیدن به یک مقصد مشخص باید بسته شبکه را از چه مسیری ارسال کند.
+</p>
+
+<p>
+<strong>Routing Table</strong> یا جدول مسیریابی، مجموعه‌ای از قوانین و مسیرهاست که سیستم‌عامل یا Router برای تصمیم‌گیری درباره ارسال Packetها از آن استفاده می‌کند.
+</p>
+
+<p>
+هر زمان یک سیستم بخواهد اطلاعاتی را به یک IP مقصد ارسال کند، باید تصمیم بگیرد:
+</p>
+
+<ul>
+<li>آیا مقصد در شبکه محلی قرار دارد؟</li>
+<li>آیا باید Packet را مستقیماً به مقصد ارسال کند؟</li>
+<li>آیا باید آن را به یک Gateway یا Next Hop تحویل دهد؟</li>
+<li>Packet باید از کدام Network Interface خارج شود؟</li>
+<li>در صورت وجود چند مسیر، کدام مسیر مناسب‌تر است؟</li>
+</ul>
+
+<p>
+این تصمیم‌ها با استفاده از Routing Table انجام می‌شوند.
+</p>
+
+<h3>یک مثال ساده</h3>
+
+<p>
+فرض کنید سرور لینوکسی شما تنظیمات زیر را دارد:
+</p>
+
+<div class="code-wrapper">
+<div class="code-label">Network Configuration</div>
+<pre class="code-block"><code>IP Address : 192.168.1.10
+Subnet Mask: 255.255.255.0
+Gateway    : 192.168.1.1</code></pre>
+</div>
+
+<p>
+این سرور می‌خواهد با سه مقصد ارتباط برقرار کند:
+</p>
+
+<ul>
+<li><strong>192.168.1.20:</strong> در همان شبکه محلی قرار دارد.</li>
+<li><strong>192.168.2.50:</strong> در شبکه دیگری قرار دارد.</li>
+<li><strong>8.8.8.8:</strong> یک IP خارج از شبکه محلی است.</li>
+</ul>
+
+<p>
+سیستم‌عامل برای مقصد اول از Route شبکه محلی استفاده می‌کند. برای دو مقصد دیگر، اگر Route اختصاصی‌تری وجود نداشته باشد، معمولاً از Default Route و Gateway استفاده خواهد کرد.
+</p>
+
+<div class="note">
+<strong>نکته مهم:</strong>
+Routing Table فقط مشخص می‌کند Packet از چه مسیر منطقی و از طریق کدام Interface یا Next Hop ارسال شود. این جدول به‌تنهایی تضمین نمی‌کند که مقصد در دسترس است یا Firewall اجازه عبور ترافیک را می‌دهد.
+</div>
+
+<h2 id="s1">2. اجزای یک Route</h2>
+
+<p>
+هر Route شامل اطلاعاتی است که به سیستم‌عامل کمک می‌کند مسیر مناسب برای ارسال Packet را انتخاب کند. مهم‌ترین اجزا عبارت‌اند از:
+</p>
+
+<h3>Destination Prefix</h3>
+
+<p>
+شبکه یا محدوده IP مقصدی را مشخص می‌کند که این Route برای آن تعریف شده است.
+</p>
+
+<p>
+برای مثال:
+</p>
+
+<div class="code-wrapper">
+<div class="code-label">Destination Examples</div>
+<pre class="code-block"><code>192.168.1.0/24
+10.10.0.0/16
+172.16.5.0/24
+0.0.0.0/0</code></pre>
+</div>
+
+<p>
+مفهوم این Prefixها:
+</p>
+
+<ul>
+<li><strong>192.168.1.0/24:</strong> آدرس‌های شبکه 192.168.1.0 تا 192.168.1.255.</li>
+<li><strong>10.10.0.0/16:</strong> محدوده شبکه 10.10.0.0 تا 10.10.255.255.</li>
+<li><strong>172.16.5.0/24:</strong> محدوده شبکه 172.16.5.0 تا 172.16.5.255.</li>
+<li><strong>0.0.0.0/0:</strong> مسیر پیش‌فرض برای مقصدهایی که Route اختصاصی مناسب‌تری ندارند.</li>
+</ul>
+
+<h3>Gateway یا Next Hop</h3>
+
+<p>
+Next Hop آدرس Router بعدی است که Packet باید به آن تحویل داده شود تا به سمت مقصد حرکت کند.
+</p>
+
+<p>
+برای مثال اگر Route به شکل زیر باشد:
+</p>
+
+<div class="code-wrapper">
+<div class="code-label">Example Route</div>
+<pre class="code-block"><code>Destination: 10.10.0.0/16
+Gateway    : 192.168.1.1</code></pre>
+</div>
+
+<p>
+یعنی برای رسیدن به شبکه 10.10.0.0/16، سیستم Packet را به Router با آدرس 192.168.1.1 تحویل می‌دهد.
+</p>
+
+<p>
+در بعضی Routeها، Gateway وجود ندارد؛ زیرا مقصد مستقیماً از طریق یک Interface محلی قابل دسترسی است.
+</p>
+
+<h3>Network Interface</h3>
+
+<p>
+Interface مشخص می‌کند Packet از کدام کارت شبکه یا رابط مجازی خارج شود.
+</p>
+
+<p>
+در Linux نام Interfaceها ممکن است به شکل‌های زیر باشد:
+</p>
+
+<div class="code-wrapper">
+<div class="code-label">Linux Interfaces</div>
+<pre class="code-block"><code>eth0
+ens33
+ens160
+enp0s3
+wlan0
+lo
+docker0</code></pre>
+</div>
+
+<p>
+برای مثال اگر Route از طریق Interface با نام <code>ens33</code> باشد، سیستم بسته را از همان رابط شبکه ارسال می‌کند.
+</p>
+
+<h3>Metric</h3>
+
+<p>
+Metric عددی است که در انتخاب بین مسیرهای قابل مقایسه نقش دارد. در بسیاری از سیستم‌ها، مقدار کمتر Metric نشان‌دهنده اولویت بالاتر است.
+</p>
+
+<p>
+برای مثال:
+</p>
+
+<div class="code-wrapper">
+<div class="code-label">Metric Example</div>
+<pre class="code-block"><code>Route A: Gateway 192.168.1.1  Metric 100
+Route B: Gateway 192.168.1.2  Metric 200</code></pre>
+</div>
+
+<p>
+اگر هر دو Route از نظر مقصد و Prefix قابل مقایسه باشند، Route با Metric کمتر معمولاً ترجیح داده می‌شود.
+</p>
+
+<h3>Scope</h3>
+
+<p>
+Scope در Linux محدوده دسترسی Route را مشخص می‌کند. این فیلد در تشخیص نوع دسترسی به مقصد اهمیت دارد.
+</p>
+
+<ul>
+<li><strong>host:</strong> مسیر مربوط به یک Host مشخص است.</li>
+<li><strong>link:</strong> مقصد مستقیماً روی لینک یا شبکه متصل قابل دسترسی است.</li>
+<li><strong>global:</strong> مسیر دارای محدوده عمومی‌تری است و می‌تواند از طریق Gateway یا مسیرهای دیگر قابل دسترسی باشد.</li>
+</ul>
+
+<p>
+تمام Routeها لزوماً همه این فیلدها را به شکل یکسان ندارند. نمایش دقیق آن‌ها به نوع Route و ابزار مورد استفاده بستگی دارد.
+</p>
+
+<h2 id="s2">3. انواع Route</h2>
+
+<h3>1. Connected Route</h3>
+
+<p>
+وقتی یک IP و Subnet Mask روی Interface تنظیم می‌کنیم، سیستم‌عامل معمولاً یک Route برای شبکه متصل ایجاد می‌کند.
+</p>
+
+<p>
+فرض کنید روی Interface به نام <code>ens33</code> تنظیمات زیر را داریم:
+</p>
+
+<div class="code-wrapper">
+<div class="code-label">Interface Configuration</div>
+<pre class="code-block"><code>IP Address : 192.168.1.10/24
+Interface  : ens33</code></pre>
+</div>
+
+<p>
+در این شرایط سیستم‌عامل می‌داند شبکه 192.168.1.0/24 مستقیماً از طریق ens33 قابل دسترسی است.
+</p>
+
+<div class="code-wrapper">
+<div class="code-label">Example Route</div>
+<pre class="code-block"><code>192.168.1.0/24 dev ens33 proto kernel scope link</code></pre>
+</div>
+
+<p>
+برای ارتباط با یک Host در همین Subnet، سیستم می‌تواند مستقیماً از طریق Interface محلی به مقصد برسد و نیازی به ارسال Packet به Gateway ندارد.
+</p>
+
+<h3>2. Static Route</h3>
+
+<p>
+Static Route مسیری است که مدیر شبکه یا کاربر به‌صورت دستی تعریف می‌کند.
+</p>
+
+<p>
+فرض کنید شبکه فعلی شما 192.168.1.0/24 است و می‌خواهید به شبکه 10.10.0.0/16 دسترسی داشته باشید. Router بعدی شما 192.168.1.1 است.
+</p>
+
+<p>
+در این حالت می‌توانید یک Static Route تعریف کنید:
+</p>
+
+<div class="code-wrapper">
+<div class="code-label">Linux</div>
+<pre class="code-block"><code>sudo ip route add 10.10.0.0/16 via 192.168.1.1</code></pre>
+</div>
+
+<p>
+اکنون سیستم می‌داند برای رسیدن به شبکه 10.10.0.0/16 باید Packet را به Gateway مشخص‌شده ارسال کند.
+</p>
+
+<h3>3. Default Route</h3>
+
+<p>
+Default Route مسیری است که برای مقصدهایی استفاده می‌شود که Route اختصاصی مناسب‌تری برای آن‌ها پیدا نشده است.
+</p>
+
+<p>
+در IPv4، Default Route با Prefix زیر نمایش داده می‌شود:
+</p>
+
+<div class="code-wrapper">
+<div class="code-label">IPv4 Default Route</div>
+<pre class="code-block"><code>0.0.0.0/0</code></pre>
+</div>
+
+<p>
+مثلاً:
+</p>
+
+<div class="code-wrapper">
+<div class="code-label">Linux Routing Entry</div>
+<pre class="code-block"><code>default via 192.168.1.1 dev ens33</code></pre>
+</div>
+
+<p>
+یعنی اگر برای مقصد موردنظر مسیر اختصاصی مناسب‌تری وجود نداشته باشد، Packet از طریق Gateway برابر با 192.168.1.1 و Interface برابر با ens33 ارسال می‌شود.
+</p>
+
+<h3>4. Dynamic Route</h3>
+
+<p>
+در شبکه‌های بزرگ، وارد کردن تمام Routeها به‌صورت دستی دشوار و زمان‌بر است. به همین دلیل از پروتکل‌های Dynamic Routing استفاده می‌شود.
+</p>
+
+<p>
+این پروتکل‌ها به Routerها کمک می‌کنند اطلاعات مسیرها را با یکدیگر تبادل کنند و در صورت تغییر وضعیت شبکه، مسیرهای مناسب را یاد بگیرند یا به‌روزرسانی کنند.
+</p>
+
+<table class="command-table">
+<thead>
+<tr>
+<th>Protocol</th>
+<th>کاربرد</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>RIP</td>
+<td>پروتکل مسیریابی Distance Vector با معیار Hop Count</td>
+</tr>
+<tr>
+<td>OSPF</td>
+<td>پروتکل Link State برای مسیریابی داخل یک Autonomous System</td>
+</tr>
+<tr>
+<td>BGP</td>
+<td>تبادل Route بین Autonomous Systemها و کاربرد گسترده در اینترنت</td>
+</tr>
+</tbody>
+</table>
+
+<div class="note">
+<strong>نکته:</strong>
+در این مقاله تمرکز ما روی Routing Table سیستم‌عامل Linux است. پروتکل‌هایی مانند OSPF و BGP معمولاً از طریق Router یا نرم‌افزارهای مسیریابی مانند FRRouting پیاده‌سازی می‌شوند و می‌توانند Routeهای یادگرفته‌شده را وارد جدول مسیریابی کنند.
+</div>
+
+<h2 id="s3">4. Longest Prefix Match</h2>
+
+<p>
+یکی از مهم‌ترین مفاهیم Routing، الگوریتم <strong>Longest Prefix Match</strong> است.
+</p>
+
+<p>
+وقتی یک Packet به سیستم می‌رسد یا برنامه‌ای می‌خواهد اطلاعاتی را ارسال کند، سیستم باید Route مناسب برای IP مقصد را پیدا کند.
+</p>
+
+<p>
+ممکن است چند Route با Prefixهای مختلف، مقصد موردنظر را پوشش دهند. در این شرایط، Route دارای Prefix طولانی‌تر یا دقیق‌تر انتخاب می‌شود.
+</p>
+
+<h3>مثال عملی</h3>
+
+<p>
+فرض کنید Routing Table شامل Routeهای زیر باشد:
+</p>
+
+<div class="code-wrapper">
+<div class="code-label">Routing Table Example</div>
+<pre class="code-block"><code>10.0.0.0/8       via 192.168.1.1
+10.10.0.0/16     via 192.168.1.2
+10.10.20.0/24    via 192.168.1.3
+0.0.0.0/0        via 192.168.1.254</code></pre>
+</div>
+
+<p>
+حالا فرض کنید مقصد ما IP زیر باشد:
+</p>
+
+<div class="code-wrapper">
+<div class="code-label">Destination IP</div>
+<pre class="code-block"><code>10.10.20.50</code></pre>
+</div>
+
+<p>
+این IP در چند Route قرار می‌گیرد:
+</p>
+
+<ul>
+<li>در شبکه 10.0.0.0/8 قرار دارد.</li>
+<li>در شبکه 10.10.0.0/16 قرار دارد.</li>
+<li>در شبکه 10.10.20.0/24 قرار دارد.</li>
+<li>با Default Route نیز مطابقت دارد.</li>
+</ul>
+
+<p>
+اما کدام مسیر انتخاب می‌شود؟
+</p>
+
+<p>
+مسیر <strong>10.10.20.0/24</strong> انتخاب می‌شود؛ زیرا از میان مسیرهای منطبق، Prefix طولانی‌تری دارد و مقصد را دقیق‌تر مشخص می‌کند.
+</p>
+
+<h3>چرا این موضوع مهم است؟</h3>
+
+<p>
+فرض کنید در یک شبکه سازمانی، بیشتر ترافیک شبکه 10.0.0.0/8 باید از Router اصلی عبور کند؛ اما شبکه 10.10.20.0/24 از طریق یک Router اختصاصی در دسترس است.
+</p>
+
+<p>
+با تعریف Route دقیق‌تر می‌توان ترافیک آن Subnet را به مسیر دیگری هدایت کرد، بدون اینکه Route عمومی شبکه تغییر کند.
+</p>
+
+<div class="note">
+<strong>قانون اصلی:</strong>
+ابتدا مسیرهای منطبق با مقصد بررسی می‌شوند و مسیر دارای Longest Prefix انتخاب می‌شود. Metric و سایر معیارهای انتخاب مسیر در مرحله‌های بعدی و در شرایط قابل مقایسه اهمیت پیدا می‌کنند.
+</div>
+
+<h2 id="s4">5. Metric و انتخاب مسیر</h2>
+
+<p>
+ممکن است برای رسیدن به یک شبکه، چند Route با Prefix یکسان وجود داشته باشد. در چنین شرایطی Metric می‌تواند در انتخاب مسیر نقش داشته باشد.
+</p>
+
+<p>
+برای مثال:
+</p>
+
+<div class="code-wrapper">
+<div class="code-label">Multiple Routes</div>
+<pre class="code-block"><code>Destination: 10.20.0.0/16
+Route A: via 192.168.1.1 metric 100
+Route B: via 192.168.1.2 metric 200</code></pre>
+</div>
+
+<p>
+در یک تنظیم معمول Linux، اگر مسیرها از نظر معیارهای اصلی قابل مقایسه باشند، Route با Metric کمتر ترجیح داده می‌شود.
+</p>
+
+<h3>Metric در شبکه چه کاربردی دارد؟</h3>
+
+<ul>
+<li>تعیین اولویت بین مسیرهای مشابه.</li>
+<li>استفاده از یک مسیر به‌عنوان مسیر اصلی و مسیر دیگر به‌عنوان جایگزین.</li>
+<li>کمک به مدیریت چند Network Interface.</li>
+<li>تنظیم اولویت مسیرهای Wi-Fi و Ethernet.</li>
+</ul>
+
+<p>
+برای مشاهده Metric مسیرها در Linux:
+</p>
+
+<div class="code-wrapper">
+<div class="code-label">Ubuntu</div>
+<pre class="code-block"><code>ip route show</code></pre>
+</div>
+
+<p>
+ممکن است خروجی مشابه زیر مشاهده کنید:
+</p>
+
+<div class="code-wrapper">
+<div class="code-label">Example Output</div>
+<pre class="code-block"><code>default via 192.168.1.1 dev ens33 proto dhcp metric 100
+192.168.1.0/24 dev ens33 proto kernel scope link src 192.168.1.10</code></pre>
+</div>
+
+<p>
+در این مثال، Default Route از طریق ens33 با Metric برابر 100 تنظیم شده است.
+</p>
+
+<div class="warning">
+<strong>توجه:</strong>
+Metric به‌تنهایی همیشه تعیین‌کننده نهایی مسیر نیست. ابتدا Longest Prefix Match و سایر قواعد انتخاب Route بررسی می‌شوند. همچنین در Linux، Policy Routing و چند Routing Table می‌توانند روی تصمیم نهایی تأثیر بگذارند.
+</div>
+
+<h2 id="s5">6. مشاهده Routing Table در Linux</h2>
+
+<p>
+در Ubuntu و بیشتر توزیع‌های جدید Linux از دستور <strong>ip</strong> برای مشاهده و مدیریت Routing Table استفاده می‌کنیم.
+</p>
+
+<h3>مشاهده تمام Routeهای اصلی</h3>
+
+<div class="code-wrapper">
+<div class="code-label">Ubuntu Terminal</div>
+<pre class="code-block"><code>ip route show</code></pre>
+</div>
+
+<p>
+این دستور Routeهای جدول اصلی IPv4 را نمایش می‌دهد.
+</p>
+
+<h3>مشاهده Default Route</h3>
+
+<div class="code-wrapper">
+<div class="code-label">Ubuntu Terminal</div>
+<pre class="code-block"><code>ip route show default</code></pre>
+</div>
+
+<p>
+این دستور برای بررسی Gateway پیش‌فرض سیستم بسیار کاربردی است.
+</p>
+
+<h3>مشاهده جزئیات Interfaceها</h3>
+
+<div class="code-wrapper">
+<div class="code-label">Ubuntu Terminal</div>
+<pre class="code-block"><code>ip addr show</code></pre>
+</div>
+
+<p>
+با این دستور می‌توانیم IP Address، وضعیت Interface و اطلاعات مربوط به آن را بررسی کنیم.
+</p>
+
+<h3>مشاهده Route مربوط به یک مقصد مشخص</h3>
+
+<p>
+یکی از کاربردی‌ترین دستورات برای Troubleshooting شبکه، دستور زیر است:
+</p>
+
+<div class="code-wrapper">
+<div class="code-label">Ubuntu Terminal</div>
+<pre class="code-block"><code>ip route get 8.8.8.8</code></pre>
+</div>
+
+<p>
+این دستور نشان می‌دهد Linux برای رسیدن به IP موردنظر چه مسیری را انتخاب می‌کند.
+</p>
+
+<p>
+خروجی ممکن است مشابه زیر باشد:
+</p>
+
+<div class="code-wrapper">
+<div class="code-label">Example Output</div>
+<pre class="code-block"><code>8.8.8.8 via 192.168.1.1 dev ens33 src 192.168.1.10</code></pre>
+</div>
+
+<p>
+توضیح خروجی:
+</p>
+
+<ul>
+<li><strong>8.8.8.8:</strong> مقصد موردنظر.</li>
+<li><strong>via 192.168.1.1:</strong> بسته از طریق Gateway ارسال می‌شود.</li>
+<li><strong>dev ens33:</strong> Interface خروجی است.</li>
+<li><strong>src 192.168.1.10:</strong> آدرس مبدأ انتخاب‌شده برای ارسال Packet است.</li>
+</ul>
+
+<h3>مشاهده تمام Routing Tableها</h3>
+
+<p>
+Linux می‌تواند چند Routing Table داشته باشد. برای مشاهده Routeهای موجود در جدول‌های مختلف:
+</p>
+
+<div class="code-wrapper">
+<div class="code-label">Ubuntu Terminal</div>
+<pre class="code-block"><code>ip route show table all</code></pre>
+</div>
+
+<p>
+این دستور هنگام بررسی VPN، چند کارت شبکه و تنظیمات پیشرفته مسیریابی مفید است.
+</p>
+
+<h3>مشاهده اطلاعات Neighbor</h3>
+
+<div class="code-wrapper">
+<div class="code-label">Ubuntu Terminal</div>
+<pre class="code-block"><code>ip neigh show</code></pre>
+</div>
+
+<p>
+این دستور اطلاعات همسایه‌های شبکه را نمایش می‌دهد. در IPv4 این اطلاعات معمولاً شامل IP و MAC Address است و با ARP ارتباط دارد.
+</p>
+
+<h2 id="s6">7. اضافه و حذف Route در Linux</h2>
+
+<p>
+با دستور <code>ip route</code> می‌توانیم Route جدید اضافه کنیم یا مسیرهای موجود را تغییر دهیم.
+</p>
+
+<h3>اضافه کردن Static Route</h3>
+
+<p>
+فرض کنید می‌خواهیم به شبکه 10.10.0.0/16 از طریق Gateway برابر 192.168.1.1 دسترسی داشته باشیم.
+</p>
+
+<div class="code-wrapper">
+<div class="code-label">Ubuntu Terminal</div>
+<pre class="code-block"><code>sudo ip route add 10.10.0.0/16 via 192.168.1.1</code></pre>
+</div>
+
+<p>
+برای بررسی اضافه شدن Route:
+</p>
+
+<div class="code-wrapper">
+<div class="code-label">Ubuntu Terminal</div>
+<pre class="code-block"><code>ip route show</code></pre>
+</div>
+
+<h3>اضافه کردن Route با Interface مشخص</h3>
+
+<p>
+در بعضی شرایط می‌توانیم Interface خروجی را نیز مشخص کنیم:
+</p>
+
+<div class="code-wrapper">
+<div class="code-label">Ubuntu Terminal</div>
+<pre class="code-block"><code>sudo ip route add 10.20.0.0/16 dev ens33</code></pre>
+</div>
+
+<p>
+این نمونه برای مقصدی مناسب است که از طریق همان لینک مستقیماً قابل دسترسی باشد. برای مقصدهای پشت Router معمولاً باید Next Hop نیز مشخص شود.
+</p>
+
+<h3>حذف یک Route</h3>
+
+<div class="code-wrapper">
+<div class="code-label">Ubuntu Terminal</div>
+<pre class="code-block"><code>sudo ip route del 10.10.0.0/16 via 192.168.1.1</code></pre>
+</div>
+
+<p>
+اگر مشخصات Route با دستور بالا مطابقت نداشته باشد، می‌توان ابتدا Route واقعی را با <code>ip route show</code> مشاهده کرد و سپس آن را حذف کرد.
+</p>
+
+<h3>تغییر Default Route</h3>
+
+<p>
+برای اضافه کردن یک Default Route جدید:
+</p>
+
+<div class="code-wrapper">
+<div class="code-label">Ubuntu Terminal</div>
+<pre class="code-block"><code>sudo ip route add default via 192.168.1.1 dev ens33</code></pre>
+</div>
+
+<p>
+اگر Default Route قبلی وجود داشته باشد، ممکن است لازم باشد آن را با دستور مناسب حذف یا جایگزین کنید.
+</p>
+
+<div class="warning">
+<strong>هشدار مهم:</strong>
+تغییر Default Route روی سرور راه دور ممکن است ارتباط SSH شما را قطع کند. قبل از تغییر مسیر، Route فعلی و مسیر دسترسی مدیریتی را بررسی کنید. دستورات <code>ip route add</code> و <code>ip route del</code> معمولاً تغییرات موقت ایجاد می‌کنند و با Restart یا تغییر تنظیمات شبکه ممکن است از بین بروند.
+</div>
+
+<h3>تفاوت Route موقت و دائمی</h3>
+
+<p>
+دستورهای <code>ip route</code> برای تغییر سریع Routing Table مناسب هستند؛ اما معمولاً تنظیمات دائمی شبکه محسوب نمی‌شوند.
+</p>
+
+<p>
+برای دائمی کردن Route در Ubuntu، بسته به روش مدیریت شبکه می‌توان از Netplan یا NetworkManager استفاده کرد.
+</p>
+
+<p>
+نمونه تنظیم Static Route در Netplan:
+</p>
+
+<div class="code-wrapper">
+<div class="code-label">/etc/netplan/01-netcfg.yaml</div>
+<pre class="code-block"><code>network:
+  version: 2
+  ethernets:
+    ens33:
+      addresses:
+        - 192.168.1.10/24
+      routes:
+        - to: 10.10.0.0/16
+          via: 192.168.1.1</code></pre>
+</div>
+
+<p>
+پس از بررسی فایل تنظیمات می‌توان آن را اعمال کرد:
+</p>
+
+<div class="code-wrapper">
+<div class="code-label">Ubuntu Terminal</div>
+<pre class="code-block"><code>sudo netplan generate
+sudo netplan try
+sudo netplan apply</code></pre>
+</div>
+
+<p>
+دستور <code>netplan try</code> برای آزمایش تنظیمات و تأیید آن کاربرد دارد و در صورت تأیید نشدن، امکان بازگشت از تغییرات را فراهم می‌کند.
+</p>
+
+<div class="note">
+<strong>نکته:</strong>
+نام فایل Netplan و تنظیمات موجود در سیستم شما ممکن است متفاوت باشد. قبل از ویرایش، فایل‌های موجود در مسیر <code>/etc/netplan/</code> را بررسی کنید و تنظیمات فعلی را بدون دلیل حذف نکنید.
+</div>
+
+<h2 id="s7">8. Routing Table در IPv6</h2>
+
+<p>
+Routing Table فقط برای IPv4 نیست. در IPv6 نیز سیستم‌عامل از جدول مسیریابی جداگانه‌ای استفاده می‌کند.
+</p>
+
+<p>
+برای مشاهده Routeهای IPv6 در Linux:
+</p>
+
+<div class="code-wrapper">
+<div class="code-label">Ubuntu Terminal</div>
+<pre class="code-block"><code>ip -6 route show</code></pre>
+</div>
+
+<p>
+Default Route در IPv6 به شکل زیر نمایش داده می‌شود:
+</p>
+
+<div class="code-wrapper">
+<div class="code-label">IPv6 Default Route</div>
+<pre class="code-block"><code>::/0</code></pre>
+</div>
+
+<p>
+برای مشاهده مسیر انتخاب‌شده به مقصد IPv6:
+</p>
+
+<div class="code-wrapper">
+<div class="code-label">Ubuntu Terminal</div>
+<pre class="code-block"><code>ip -6 route get 2001:4860:4860::8888</code></pre>
+</div>
+
+<p>
+در IPv6 نیز مفاهیمی مانند Destination Prefix، Next Hop، Interface و Longest Prefix Match وجود دارند.
+</p>
+
+<h2 id="s8">9. Routing و ارتباط با DevOps</h2>
+
+<p>
+شناخت Routing Table در مدیریت زیرساخت و Troubleshooting سرویس‌ها اهمیت زیادی دارد. بسیاری از مشکلاتی که در ابتدا شبیه مشکل Application به نظر می‌رسند، ممکن است ریشه در مسیریابی شبکه داشته باشند.
+</p>
+
+<h3>1. Server Administration</h3>
+
+<p>
+در سرورها ممکن است چند کارت شبکه وجود داشته باشد؛ مثلاً یک Interface برای شبکه داخلی و Interface دیگر برای ارتباط با اینترنت یا شبکه مدیریت.
+</p>
+
+<p>
+در این شرایط Routing Table تعیین می‌کند ترافیک هر مقصد از کدام مسیر خارج شود.
+</p>
+
+<h3>2. Docker</h3>
+
+<p>
+Docker برای اتصال Containerها به شبکه از Interfaceها و Routeهای مجازی استفاده می‌کند. شبکه‌هایی مانند Bridge می‌توانند Routeهای جدیدی در سیستم ایجاد کنند.
+</p>
+
+<p>
+برای مشاهده Interfaceها و Routeهای مرتبط با Docker:
+</p>
+
+<div class="code-wrapper">
+<div class="code-label">Ubuntu Terminal</div>
+<pre class="code-block"><code>ip addr
 ip route
-ss -lntup
-ping -c 4 1.1.1.1
-curl -I https://example.com</code></pre></div><p>اگر دستوری خطا داد، متن خطا را ثبت کنید و مشخص کنید مشکل احتمالاً در کدام بخش است: Interface/IP، Routing، DNS، Transport، TLS یا Application.</p></div><h2 id="cheat">📋 Cheat Sheet</h2><table class="command-table"><thead><tr><th>مفهوم</th><th>نکته</th></tr></thead><tbody><tr><td>ip addr</td><td>IP و Interface</td></tr><tr><td>ip route</td><td>Routing Table</td></tr><tr><td>ss -lntup</td><td>Listening Socketها</td></tr><tr><td>ping</td><td>ICMP Reachability</td></tr><tr><td>traceroute</td><td>مسیر تقریبی</td></tr><tr><td>dig</td><td>DNS Query</td></tr><tr><td>curl -v</td><td>HTTP/TLS Troubleshooting</td></tr><tr><td>tcpdump</td><td>Packet Capture</td></tr></tbody></table><h2 id="learn">🎯 چه چیزی یاد گرفتیم؟</h2><ul><li>مفهوم و اجزای اصلی این مبحث را شناختیم.</li><li>یک روش عملی برای مشاهده یا Troubleshooting آن در Linux یاد گرفتیم.</li><li>ارتباط آن با DevOps، Cloud، Server و Monitoring را درک کردیم.</li></ul><div class="note"><strong>نکته DevOps:</strong> این مبحث را فقط حفظ نکنید. در Lab خود خروجی واقعی Linux را با مدل ذهنی Networking مقایسه کنید؛ این کار بعدها در Docker، Kubernetes، Cloud و Incident Troubleshooting بسیار ارزشمند است.</div></article>
+docker network ls
+docker network inspect bridge</code></pre>
+</div>
+
+<h3>3. Kubernetes</h3>
+
+<p>
+در Kubernetes ارتباط بین Podها، Nodeها و شبکه‌های خارجی به تنظیمات شبکه وابسته است. CNI Pluginها مسئول پیاده‌سازی بخش مهمی از ارتباطات شبکه‌ای هستند.
+</p>
+
+<p>
+مشکلاتی مانند عدم دسترسی Pod به شبکه خارجی، ارتباط ناموفق بین Nodeها یا مسیر اشتباه ترافیک می‌توانند نیازمند بررسی Routing باشند.
+</p>
+
+<h3>4. Cloud Infrastructure</h3>
+
+<p>
+در Cloud Platformها نیز Routing Table نقش مهمی دارد. برای مثال در محیط‌های ابری، Route Table می‌تواند تعیین کند ترافیک یک Subnet از طریق Internet Gateway، NAT Gateway یا Network Appliance ارسال شود.
+</p>
+
+<h3>5. VPN</h3>
+
+<p>
+پس از اتصال VPN ممکن است Routeهای جدیدی به سیستم اضافه شوند. در بعضی VPNها فقط ترافیک شبکه سازمان از تونل عبور می‌کند؛ در بعضی دیگر Default Route نیز تغییر می‌کند.
+</p>
+
+<p>
+برای بررسی مسیر یک مقصد پس از اتصال VPN:
+</p>
+
+<div class="code-wrapper">
+<div class="code-label">Ubuntu Terminal</div>
+<pre class="code-block"><code>ip route
+ip route get 10.10.10.10
+ip route get 8.8.8.8</code></pre>
+</div>
+
+<h2 id="s9">10. Troubleshooting مشکلات Routing</h2>
+
+<p>
+وقتی یک سرور نمی‌تواند با مقصدی ارتباط برقرار کند، بهتر است مشکل را مرحله‌به‌مرحله بررسی کنیم.
+</p>
+
+<h3>مرحله اول: بررسی IP و Interface</h3>
+
+<div class="code-wrapper">
+<div class="code-label">Ubuntu Terminal</div>
+<pre class="code-block"><code>ip addr show
+ip link show</code></pre>
+</div>
+
+<p>
+بررسی کنید Interface فعال باشد و IP و Prefix صحیح روی آن تنظیم شده باشد.
+</p>
+
+<h3>مرحله دوم: بررسی Routing Table</h3>
+
+<div class="code-wrapper">
+<div class="code-label">Ubuntu Terminal</div>
+<pre class="code-block"><code>ip route show
+ip route show default</code></pre>
+</div>
+
+<p>
+وجود Route مناسب برای شبکه مقصد و Default Gateway را بررسی کنید.
+</p>
+
+<h3>مرحله سوم: بررسی مسیر انتخابی</h3>
+
+<div class="code-wrapper">
+<div class="code-label">Ubuntu Terminal</div>
+<pre class="code-block"><code>ip route get 8.8.8.8</code></pre>
+</div>
+
+<p>
+این دستور مشخص می‌کند سیستم برای مقصد موردنظر از چه Gateway و Interface استفاده می‌کند.
+</p>
+
+<h3>مرحله چهارم: بررسی Gateway</h3>
+
+<div class="code-wrapper">
+<div class="code-label">Ubuntu Terminal</div>
+<pre class="code-block"><code>ping -c 4 192.168.1.1</code></pre>
+</div>
+
+<p>
+اگر Gateway پاسخ ندهد، ممکن است مشکل از شبکه محلی، تنظیمات Interface، ARP، فایروال یا خود Gateway باشد.
+</p>
+
+<div class="note">
+<strong>توجه:</strong>
+عدم پاسخ Ping به معنی قطعی خرابی Gateway نیست؛ ممکن است ICMP در Firewall مسدود شده باشد. برای بررسی دقیق‌تر باید از ابزارهای دیگر نیز استفاده کرد.
+</div>
+
+<h3>مرحله پنجم: بررسی مسیر شبکه</h3>
+
+<p>
+برای مشاهده مسیر تقریبی عبور Packetها می‌توان از ابزارهای زیر استفاده کرد:
+</p>
+
+<div class="code-wrapper">
+<div class="code-label">Ubuntu Terminal</div>
+<pre class="code-block"><code>traceroute 8.8.8.8</code></pre>
+</div>
+
+<p>
+در Ubuntu اگر دستور نصب نبود:
+</p>
+
+<div class="code-wrapper">
+<div class="code-label">Ubuntu Terminal</div>
+<pre class="code-block"><code>sudo apt update
+sudo apt install traceroute</code></pre>
+</div>
+
+<p>
+گزینه دیگر:
+</p>
+
+<div class="code-wrapper">
+<div class="code-label">Ubuntu Terminal</div>
+<pre class="code-block"><code>tracepath 8.8.8.8</code></pre>
+</div>
+
+<p>
+این ابزارها مسیر تقریبی عبور Packetها را نشان می‌دهند. بعضی Routerها به درخواست‌های مربوط به Traceroute پاسخ نمی‌دهند؛ بنابراین نمایش ندادن یک Hop لزوماً به معنی قطع بودن مسیر نیست.
+</p>
+
+<h3>مرحله ششم: بررسی DNS و سرویس</h3>
+
+<p>
+اگر دسترسی به IP برقرار است ولی نام دامنه کار نمی‌کند، DNS را جداگانه بررسی کنید:
+</p>
+
+<div class="code-wrapper">
+<div class="code-label">Ubuntu Terminal</div>
+<pre class="code-block"><code>dig example.com
+curl -v https://example.com</code></pre>
+</div>
+
+<p>
+در این مرحله می‌توان تشخیص داد مشکل در DNS، ارتباط TCP، TLS یا خود Application قرار دارد.
+</p>
+
+<h3>خطاهای رایج</h3>
+
+<table class="command-table">
+<thead>
+<tr>
+<th>مشکل</th>
+<th>علت احتمالی</th>
+<th>بررسی پیشنهادی</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>No route to host</td>
+<td>Route نامناسب، عدم دسترسی به Gateway یا خطای شبکه</td>
+<td><code>ip route get</code></td>
+</tr>
+<tr>
+<td>Network is unreachable</td>
+<td>نبود مسیر مناسب برای مقصد</td>
+<td><code>ip route show</code></td>
+</tr>
+<tr>
+<td>Destination Host Unreachable</td>
+<td>مشکل ارتباط محلی یا دسترسی به Next Hop</td>
+<td><code>ip neigh</code></td>
+</tr>
+<tr>
+<td>Connection timed out</td>
+<td>احتمال Drop شدن ترافیک یا عدم پاسخ مقصد</td>
+<td><code>traceroute</code> و <code>tcpdump</code></td>
+</tr>
+<tr>
+<td>DNS Resolution Failed</td>
+<td>مشکل DNS یا دسترسی به Resolver</td>
+<td><code>dig</code></td>
+</tr>
+</tbody>
+</table>
+
+<div class="warning">
+<strong>نکته Troubleshooting:</strong>
+همیشه مشکل را فقط به Routing نسبت ندهید. ممکن است مسیر صحیح باشد اما Firewall، ACL، NAT، DNS یا سرویس مقصد مانع برقراری ارتباط شود.
+</div>
+
+<h2 id="lab">🧪 11. Lab عملی Routing Table در Ubuntu</h2>
+
+<div class="exercise">
+
+<h3>هدف آزمایش</h3>
+
+<p>
+در این Lab می‌خواهیم Routing Table سیستم Ubuntu را بررسی کنیم، مسیر انتخابی برای مقصدهای مختلف را ببینیم و یک Static Route آزمایشی اضافه و حذف کنیم.
+</p>
+
+<h3>مرحله اول: مشاهده تنظیمات شبکه</h3>
+
+<div class="code-wrapper">
+<div class="code-label">Ubuntu Terminal</div>
+<pre class="code-block"><code>ip addr show
+ip link show</code></pre>
+</div>
+
+<p>
+نام Interface و IP Address سیستم خود را یادداشت کنید.
+</p>
+
+<h3>مرحله دوم: مشاهده Routing Table</h3>
+
+<div class="code-wrapper">
+<div class="code-label">Ubuntu Terminal</div>
+<pre class="code-block"><code>ip route show</code></pre>
+</div>
+
+<p>
+این موارد را از خروجی پیدا کنید:
+</p>
+
+<ul>
+<li>Default Route</li>
+<li>Gateway</li>
+<li>Interface خروجی</li>
+<li>Route شبکه محلی</li>
+<li>Metric، در صورت وجود</li>
+</ul>
+
+<h3>مرحله سوم: بررسی مسیر مقصدهای مختلف</h3>
+
+<div class="code-wrapper">
+<div class="code-label">Ubuntu Terminal</div>
+<pre class="code-block"><code>ip route get 192.168.1.1
+ip route get 8.8.8.8
+ip route get 10.10.10.10</code></pre>
+</div>
+
+<p>
+خروجی هر سه دستور را با هم مقایسه کنید. توجه کنید که برای مقصدهای مختلف ممکن است Gateway یا Interface متفاوتی انتخاب شود.
+</p>
+
+<h3>مرحله چهارم: اضافه کردن یک Static Route آزمایشی</h3>
+
+<p>
+برای این آزمایش از یک شبکه آزمایشی استفاده می‌کنیم. ابتدا بررسی کنید Route مشابهی از قبل وجود نداشته باشد:
+</p>
+
+<div class="code-wrapper">
+<div class="code-label">Ubuntu Terminal</div>
+<pre class="code-block"><code>ip route show 198.51.100.0/24</code></pre>
+</div>
+
+<p>
+محدوده 198.51.100.0/24 برای مثال‌ها و مستندات استفاده می‌شود و یک شبکه عمومی واقعی برای استفاده عادی نیست.
+</p>
+
+<p>
+اگر Route مشابهی وجود ندارد، می‌توانیم یک Route آزمایشی بدون Gateway ایجاد کنیم:
+</p>
+
+<div class="code-wrapper">
+<div class="code-label">Ubuntu Terminal</div>
+<pre class="code-block"><code>sudo ip route add 198.51.100.0/24 dev lo</code></pre>
+</div>
+
+<p>
+در این آزمایش Route به Loopback Interface اضافه می‌شود و برای تمرین مشاهده Routing Table مناسب است؛ این کار به معنی ایجاد دسترسی واقعی به آن شبکه نیست.
+</p>
+
+<p>
+اکنون Route را مشاهده کنید:
+</p>
+
+<div class="code-wrapper">
+<div class="code-label">Ubuntu Terminal</div>
+<pre class="code-block"><code>ip route show</code></pre>
+</div>
+
+<h3>مرحله پنجم: بررسی تصمیم سیستم</h3>
+
+<div class="code-wrapper">
+<div class="code-label">Ubuntu Terminal</div>
+<pre class="code-block"><code>ip route get 198.51.100.10</code></pre>
+</div>
+
+<p>
+بررسی کنید سیستم برای این مقصد از کدام Interface استفاده می‌کند.
+</p>
+
+<h3>مرحله ششم: حذف Route آزمایشی</h3>
+
+<div class="code-wrapper">
+<div class="code-label">Ubuntu Terminal</div>
+<pre class="code-block"><code>sudo ip route del 198.51.100.0/24 dev lo</code></pre>
+</div>
+
+<p>
+در پایان دوباره Routing Table را بررسی کنید:
+</p>
+
+<div class="code-wrapper">
+<div class="code-label">Ubuntu Terminal</div>
+<pre class="code-block"><code>ip route show</code></pre>
+</div>
+
+<h3>مرحله هفتم: بررسی ارتباط شبکه</h3>
+
+<div class="code-wrapper">
+<div class="code-label">Ubuntu Terminal</div>
+<pre class="code-block"><code>ping -c 4 1.1.1.1
+curl -I https://example.com</code></pre>
+</div>
+
+<p>
+اگر Ping یا Curl خطا داد، مشخص کنید مشکل احتمالاً مربوط به کدام بخش است:
+</p>
+
+<ul>
+<li>Interface و IP Address</li>
+<li>Routing و Gateway</li>
+<li>DNS</li>
+<li>Firewall و ارتباط TCP</li>
+<li>TLS یا Application</li>
+</ul>
+
+<h3>تمرین تکمیلی</h3>
+
+<p>
+یک گزارش کوتاه از آزمایش تهیه کنید و پاسخ دهید:
+</p>
+
+<ol>
+<li>Default Route سیستم شما چیست؟</li>
+<li>برای رسیدن به 8.8.8.8 از چه Gateway استفاده می‌شود؟</li>
+<li>کدام Interface مسیر خروجی اینترنت است؟</li>
+<li>تفاوت Connected Route و Default Route چیست؟</li>
+<li>چرا Route آزمایشی را بعد از پایان تمرین حذف کردیم؟</li>
+</ol>
+
+</div>
+
+<h2 id="cheat">📋 12. Cheat Sheet</h2>
+
+<table class="command-table">
+<thead>
+<tr>
+<th>دستور</th>
+<th>کاربرد</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>ip addr</code></td>
+<td>مشاهده IP و Interfaceها</td>
+</tr>
+<tr>
+<td><code>ip link</code></td>
+<td>مشاهده وضعیت رابط‌های شبکه</td>
+</tr>
+<tr>
+<td><code>ip route</code></td>
+<td>مشاهده Routing Table اصلی IPv4</td>
+</tr>
+<tr>
+<td><code>ip route show default</code></td>
+<td>مشاهده Default Route</td>
+</tr>
+<tr>
+<td><code>ip route get 8.8.8.8</code></td>
+<td>مشاهده مسیر انتخابی برای مقصد</td>
+</tr>
+<tr>
+<td><code>ip route show table all</code></td>
+<td>مشاهده Routeهای جدول‌های مختلف</td>
+</tr>
+<tr>
+<td><code>ip route add</code></td>
+<td>اضافه کردن Route</td>
+</tr>
+<tr>
+<td><code>ip route del</code></td>
+<td>حذف Route</td>
+</tr>
+<tr>
+<td><code>ip -6 route</code></td>
+<td>مشاهده Routing Table در IPv6</td>
+</tr>
+<tr>
+<td><code>ip neigh</code></td>
+<td>مشاهده Neighbor و اطلاعات ARP/NDP</td>
+</tr>
+<tr>
+<td><code>traceroute</code></td>
+<td>بررسی مسیر تقریبی Packetها</td>
+</tr>
+<tr>
+<td><code>tracepath</code></td>
+<td>بررسی مسیر شبکه بدون نیاز معمول به دسترسی Root</td>
+</tr>
+<tr>
+<td><code>tcpdump</code></td>
+<td>بررسی Packetهای شبکه</td>
+</tr>
+<tr>
+<td><code>dig</code></td>
+<td>بررسی DNS</td>
+</tr>
+<tr>
+<td><code>curl -v</code></td>
+<td>بررسی ارتباط HTTP و TLS</td>
+</tr>
+</tbody>
+</table>
+
+<h2 id="learn">🎯 13. چه چیزی یاد گرفتیم؟</h2>
+
+<ul>
+<li>Routing Table چیست و سیستم‌عامل چگونه از آن برای ارسال Packet استفاده می‌کند.</li>
+<li>اجزای اصلی Route شامل Destination Prefix، Next Hop، Interface، Metric و Scope.</li>
+<li>تفاوت Connected Route، Static Route، Default Route و Dynamic Route.</li>
+<li>مفهوم Longest Prefix Match و نحوه انتخاب مسیر دقیق‌تر.</li>
+<li>نحوه مشاهده و بررسی Routing Table در Linux.</li>
+<li>نحوه اضافه کردن و حذف Route با دستور ip route.</li>
+<li>تفاوت تغییرات موقت و تنظیمات دائمی شبکه.</li>
+<li>نحوه بررسی Routeهای IPv6.</li>
+<li>کاربرد Routing در Server، Docker، Kubernetes، VPN و Cloud.</li>
+<li>روش مرحله‌ای Troubleshooting مشکلات شبکه.</li>
+</ul>
+
+<div class="note">
+<strong>نکته DevOps:</strong>
+Routing Table یکی از مهارت‌های پایه برای مدیریت سرورها و زیرساخت است. هنگام بروز مشکل ارتباطی، قبل از تغییر تنظیمات یا Restart سرویس‌ها، ابتدا مسیر انتخاب‌شده توسط سیستم را با دستور <code>ip route get</code> بررسی کنید. در بسیاری از موارد، همین بررسی ساده می‌تواند مسیر عیب‌یابی را مشخص کند.
+</div>
+
+</article>
+
 <div class="article-footer">
 <a href="default-gateway.html" class="btn btn-secondary">← مقاله قبلی</a>
 <a href="../index.html" class="btn btn-secondary">بازگشت به مقالات</a>
 <a href="../../index.html" class="btn btn-primary">صفحه اصلی →</a>
 <a href="static-route.html" class="btn btn-primary">مقاله بعدی →</a>
 </div>
-</div></section></main>
-<footer><div class="container"><p>© 2026 Z.DevOps — Built while learning DevOps.</p><div class="social-links"><a href="../../index.html">Home</a></div></div></footer>
-</body></html>
+
+</div>
+</section>
+</main>
+
+<footer>
+<div class="container">
+<p>© 2026 Z.DevOps — Built while learning DevOps.</p>
+<div class="social-links">
+<a href="../../index.html">Home</a>
+</div>
+</div>
+</footer>
+
+</body>
+</html>
