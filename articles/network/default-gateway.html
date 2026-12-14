@@ -1,13 +1,15 @@
+
 <!DOCTYPE html>
 <html lang="fa" dir="rtl">
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<meta name="description" content="آموزش کامل Default Gateway برای مسیر DevOps و Networking.">
-<meta name="keywords" content="Default Gateway, Networking, Linux, DevOps">
+<meta name="description" content="آموزش کامل Default Gateway، Default Route، Next Hop و Routing در Linux همراه با مثال‌های عملی و Troubleshooting برای DevOps.">
+<meta name="keywords" content="Default Gateway, Default Route, Next Hop, Routing, Linux, Networking, DevOps">
 <title>Default Gateway | Z.DevOps</title>
 <link rel="stylesheet" href="../../style.css">
-<style>.article-wrapper{max-width:900px;margin:auto}
+<style>
+.article-wrapper{max-width:900px;margin:auto}
 .article-header{text-align:center;margin-bottom:70px}
 .article-header .badge{margin-bottom:20px}
 .article-header h1{font-size:clamp(38px,6vw,60px);line-height:1.2;margin-bottom:20px}
@@ -36,38 +38,935 @@
 .exercise{background:linear-gradient(135deg,rgba(56,189,248,.08),rgba(14,165,233,.02));border:1px solid rgba(56,189,248,.18);border-radius:14px;padding:28px;margin:35px 0}
 .exercise h3{margin-top:0;color:var(--primary)}
 .article-footer{margin-top:80px;padding-top:30px;border-top:1px solid var(--border);display:flex;justify-content:space-between;align-items:center;gap:15px;flex-wrap:wrap}
-@media(max-width:650px){.article-header h1{font-size:38px}.article-body h2{font-size:25px}.article-body p{font-size:15px}.command-table{font-size:13px}}</style>
+@media(max-width:650px){.article-header h1{font-size:38px}.article-body h2{font-size:25px}.article-body p{font-size:15px}.command-table{font-size:13px}}
+</style>
 </head>
 <body>
-<header class="navbar"><div class="container navbar-inner">
+
+<header class="navbar">
+<div class="container navbar-inner">
 <a href="../../index.html" class="logo">Z<span>.DevOps</span></a>
-<nav><ul class="nav-links">
+<nav>
+<ul class="nav-links">
 <li><a href="../../index.html">Home</a></li>
 <li><a href="../index.html">Articles</a></li>
-<li><a href="../../index.html#projects">Projects</a>
-</li><li><a href="../../index.html#roadmap">Roadmap</a></li>
+<li><a href="../../index.html#projects">Projects</a></li>
+<li><a href="../../index.html#roadmap">Roadmap</a></li>
 <li><a href="../../index.html#about">About</a></li>
-</ul></nav></div></header>
-<main><section><div class="container article-wrapper">
+</ul>
+</nav>
+</div>
+</header>
+
+<main>
+<section>
+<div class="container article-wrapper">
+
 <header class="article-header">
 <div class="badge">NETWORKING · DEVOPS</div>
 <h1>Default Gateway</h1>
-<p class="article-subtitle">آموزش عمیق و عملی Default Gateway با مثال‌های واقعی Linux، Troubleshooting و کاربردهای DevOps.</p>
+<p class="article-subtitle">
+آموزش عمیق و عملی Default Gateway، Default Route و Next Hop؛ یادگیری نحوه ارسال Packet به شبکه‌های دیگر و عیب‌یابی مسیر ارتباطی در Linux.
+</p>
 <div class="article-meta">📅 September 2026 &nbsp; · &nbsp; ⏱ Beginner → Intermediate &nbsp; · &nbsp; 🌐 Networking</div>
 </header>
-<div class="toc"><h3>📚 فهرست مطالب</h3><ol><li><a href="#s0">Gateway</a></li><li><a href="#s1">Default Route</a></li><li><a href="#s2">Same Subnet</a></li><li><a href="#s3">Remote</a></li><li><a href="#s4">Linux</a></li>
-<li><a href="#lab">Lab عملی</a></li><li><a href="#cheat">Cheat Sheet</a></li><li><a href="#learn">چه چیزی یاد گرفتیم؟</a></li></ol></div>
-<article class="article-body"><h2 id="s0">Gateway</h2><p>Gateway دستگاه/Next Hop برای رسیدن به شبکه‌های خارج از Local Subnet است.</p><h2 id="s1">Default Route</h2><p>0.0.0.0/0 در IPv4 و ::/0 در IPv6 مسیر عمومی/پیش‌فرض هستند.</p><h2 id="s2">Same Subnet</h2><p>برای مقصد Local معمولاً Gateway لازم نیست؛ Host از L2 مستقیماً به مقصد می‌رسد.</p><h2 id="s3">Remote</h2><p>برای مقصد Remote، Host Packet را به MAC Gateway می‌دهد و Router آن را Forward می‌کند.</p><h2 id="s4">Linux</h2><p>ip route show default مسیر پیش‌فرض را نمایش می‌دهد.</p><h2 id="lab">🧪 Lab عملی</h2><div class="exercise"><h3>تمرین مرحله‌ای</h3><p>در Ubuntu این دستورات را اجرا کنید و برای هر خروجی یک جمله توضیح بنویسید. هدف، فهمیدن رابطه بین تئوری و وضعیت واقعی سیستم است.</p><div class="code-wrapper"><div class="code-label">Ubuntu</div><pre class="code-block"><code>ip addr
+
+<div class="toc">
+<h3>📚 فهرست مطالب</h3>
+<ol>
+<li><a href="#intro">مقدمه و مفهوم Gateway</a></li>
+<li><a href="#s0">Gateway چیست؟</a></li>
+<li><a href="#s1">Default Route چیست؟</a></li>
+<li><a href="#s2">ارتباط در Same Subnet</a></li>
+<li><a href="#s3">ارتباط با شبکه‌های Remote</a></li>
+<li><a href="#s4">بررسی و مدیریت Gateway در Linux</a></li>
+<li><a href="#routing">نحوه انتخاب مسیر و Routing Table</a></li>
+<li><a href="#troubleshoot">Troubleshooting</a></li>
+<li><a href="#lab">Lab عملی</a></li>
+<li><a href="#cheat">Cheat Sheet</a></li>
+<li><a href="#learn">چه چیزی یاد گرفتیم؟</a></li>
+</ol>
+</div>
+
+<article class="article-body">
+
+<h2 id="intro">مقدمه: وقتی مقصد در شبکه ما نیست چه اتفاقی می‌افتد؟</h2>
+
+<p>
+فرض کنید کامپیوتر شما در شبکه داخلی یک شرکت قرار دارد و IP آن به شکل زیر است:
+</p>
+
+<div class="code-wrapper">
+<div class="code-label">Example Network</div>
+<pre class="code-block"><code>IP Address:    192.168.1.10
+Subnet Mask:   255.255.255.0
+Network:       192.168.1.0/24
+Gateway:       192.168.1.1</code></pre>
+</div>
+
+<p>
+اگر بخواهید با یک سیستم دیگر در همان شبکه، مثلاً 192.168.1.20 ارتباط برقرار کنید، سیستم شما می‌تواند مستقیماً با آن ارتباط برقرار کند.
+اما اگر بخواهید به یک سرور در اینترنت با IP شماره 1.1.1.1 متصل شوید، مقصد در شبکه محلی شما قرار ندارد.
+</p>
+
+<p>
+در این شرایط سیستم باید Packet را به یک دستگاه واسط ارسال کند تا آن دستگاه بتواند Packet را به شبکه مقصد هدایت کند.
+این دستگاه معمولاً Router است و در شبکه محلی ما به‌عنوان <strong>Default Gateway</strong> شناخته می‌شود.
+</p>
+
+<AsyncImage query="simple computer router internet network default gateway diagram educational networking illustration" aspectRatio="16:9" width="100%" />
+
+<div class="note">
+<strong>ایده اصلی:</strong>
+Default Gateway مانند دروازه خروجی شبکه محلی است. وقتی مقصد در هیچ‌کدام از مسیرهای مشخص سیستم قرار نداشته باشد، سیستم از مسیر پیش‌فرض برای ارسال Packet استفاده می‌کند.
+</div>
+
+<h2 id="s0">1. Gateway چیست؟</h2>
+
+<p>
+Gateway یک دستگاه یا سیستم واسط است که امکان ارتباط میان شبکه‌های مختلف را فراهم می‌کند.
+در شبکه‌های IP، Gateway معمولاً یک Router یا یک Interface از یک Router است که Packetها را از یک شبکه دریافت و به شبکه دیگر Forward می‌کند.
+</p>
+
+<p>
+برای مثال، در یک شبکه خانگی ممکن است ساختار به شکل زیر باشد:
+</p>
+
+<div class="code-wrapper">
+<div class="code-label">Network Example</div>
+<pre class="code-block"><code>Computer A: 192.168.1.10
+Computer B: 192.168.1.20
+Printer:    192.168.1.30
+Router:     192.168.1.1</code></pre>
+</div>
+
+<p>
+در این مثال، Router با آدرس 192.168.1.1 می‌تواند Gateway دستگاه‌های شبکه باشد.
+این Router هم به شبکه داخلی متصل است و هم ممکن است از طریق Interface دیگری به شبکه بالادستی یا اینترنت متصل باشد.
+</p>
+
+<h3>آیا Gateway همیشه یک Router است؟</h3>
+
+<p>
+در شبکه‌های معمولی، Default Gateway اغلب یک Router است؛ اما از نظر فنی Gateway می‌تواند یک دستگاه یا سیستم دارای قابلیت مسیریابی باشد.
+برای مثال:
+</p>
+
+<ul>
+<li>Router فیزیکی در شبکه سازمانی</li>
+<li>Firewall دارای قابلیت Routing</li>
+<li>Router مجازی در محیط Cloud</li>
+<li>Linux Server که IP Forwarding روی آن فعال شده است</li>
+<li>Virtual Network Gateway در زیرساخت‌های ابری</li>
+</ul>
+
+<h3>Gateway چه کاری انجام می‌دهد؟</h3>
+
+<p>
+فرض کنید کامپیوتر شما می‌خواهد یک Packet به سروری در شبکه دیگری ارسال کند.
+در این حالت:
+</p>
+
+<ol>
+<li>سیستم آدرس IP مقصد را بررسی می‌کند.</li>
+<li>با توجه به Subnet Mask تشخیص می‌دهد مقصد در شبکه محلی نیست.</li>
+<li>جدول مسیریابی را بررسی می‌کند.</li>
+<li>اگر مسیر اختصاصی مناسب وجود نداشته باشد، از Default Route استفاده می‌کند.</li>
+<li>Packet را به Gateway تحویل می‌دهد.</li>
+<li>Router مسیر بعدی را انتخاب می‌کند و Packet را Forward می‌کند.</li>
+</ol>
+
+<div class="note">
+<strong>نکته:</strong>
+Gateway لزوماً IP مقصد را تغییر نمی‌دهد. در Routing معمولی، Router آدرس IP مبدأ و مقصد را حفظ می‌کند، اما Header مربوط به لایه دوم شبکه در هر Hop تغییر می‌کند و TTL در IPv4 کاهش می‌یابد. NAT موضوع جداگانه‌ای است که ممکن است در Gateway انجام شود.
+</div>
+
+<h2 id="s1">2. Default Route چیست؟</h2>
+
+<p>
+Default Route مسیری است که سیستم زمانی از آن استفاده می‌کند که مسیر مشخص‌تر و مناسب‌تری برای مقصد در Routing Table پیدا نکند.
+</p>
+
+<p>
+در IPv4 مسیر پیش‌فرض به شکل زیر نمایش داده می‌شود:
+</p>
+
+<div class="code-wrapper">
+<div class="code-label">IPv4 Default Route</div>
+<pre class="code-block"><code>0.0.0.0/0</code></pre>
+</div>
+
+<p>
+عبارت 0.0.0.0/0 به این معنی است که این Route برای تمام آدرس‌های IPv4 قابل استفاده است، البته در صورتی که Route مشخص‌تر و مناسب‌تری وجود نداشته باشد.
+</p>
+
+<p>در IPv6 نیز مسیر پیش‌فرض به شکل زیر است:</p>
+
+<div class="code-wrapper">
+<div class="code-label">IPv6 Default Route</div>
+<pre class="code-block"><code>::/0</code></pre>
+</div>
+
+<h3>تفاوت Default Gateway و Default Route</h3>
+
+<table class="command-table">
+<thead>
+<tr><th>مفهوم</th><th>توضیح</th></tr>
+</thead>
+<tbody>
+<tr><td>Gateway</td><td>دستگاه یا Next Hop برای ارسال Packet به شبکه دیگر</td></tr>
+<tr><td>Default Route</td><td>قانون مسیریابی برای مقصدهایی که مسیر مشخص‌تری ندارند</td></tr>
+<tr><td>Default Gateway</td><td>Gatewayای که در مسیر پیش‌فرض سیستم استفاده می‌شود</td></tr>
+<tr><td>Next Hop</td><td>دستگاه بعدی که Packet باید به آن تحویل داده شود</td></tr>
+</tbody>
+</table>
+
+<p>
+برای مثال:
+</p>
+
+<div class="code-wrapper">
+<div class="code-label">Routing Example</div>
+<pre class="code-block"><code>default via 192.168.1.1 dev eth0</code></pre>
+</div>
+
+<p>
+در این خروجی:
+</p>
+
+<ul>
+<li><strong>default:</strong> مقصد مسیر پیش‌فرض است؛ معادل 0.0.0.0/0 در IPv4.</li>
+<li><strong>via 192.168.1.1:</strong> آدرس Gateway یا Next Hop.</li>
+<li><strong>dev eth0:</strong> Interface خروجی برای ارسال Packet.</li>
+</ul>
+
+<h3>Default Route در IPv6</h3>
+
+<p>
+در IPv6 نیز ممکن است مسیر پیش‌فرض به شکل زیر دیده شود:
+</p>
+
+<div class="code-wrapper">
+<div class="code-label">Example</div>
+<pre class="code-block"><code>default via fe80::1 dev eth0</code></pre>
+</div>
+
+<p>
+در این مثال، آدرس Gateway از نوع Link-Local است.
+آدرس‌های Link-Local در IPv6 معمولاً در محدوده fe80::/10 قرار دارند و فقط در همان لینک شبکه معتبر هستند.
+به همین دلیل Interface خروجی در استفاده از این آدرس‌ها اهمیت دارد.
+</p>
+
+<div class="warning">
+<strong>توجه:</strong>
+آدرس 0.0.0.0/0 خود Gateway نیست؛ این آدرس مقصد Route پیش‌فرض را مشخص می‌کند. Gateway در مثال بالا 192.168.1.1 است.
+</div>
+
+<h2 id="s2">3. ارتباط در Same Subnet</h2>
+
+<p>
+یکی از مفاهیم مهم در Networking این است که برای ارتباط با دستگاه‌های داخل همان Subnet معمولاً نیازی به ارسال Packet از طریق Default Gateway نداریم.
+</p>
+
+<p>
+فرض کنید دو سیستم با مشخصات زیر داریم:
+</p>
+
+<div class="code-wrapper">
+<div class="code-label">Same Subnet Example</div>
+<pre class="code-block"><code>PC-A
+IP:      192.168.1.10
+Subnet:  255.255.255.0
+
+PC-B
+IP:      192.168.1.20
+Subnet:  255.255.255.0</code></pre>
+</div>
+
+<p>
+هر دو سیستم در شبکه 192.168.1.0/24 قرار دارند.
+وقتی PC-A می‌خواهد به PC-B Packet ارسال کند، ابتدا تشخیص می‌دهد مقصد در همان شبکه محلی است.
+بنابراین Packet را مستقیماً به مقصد تحویل می‌دهد و نیازی به Gateway ندارد.
+</p>
+
+<h3>نقش ARP در ارتباط داخل شبکه</h3>
+
+<p>
+در IPv4، سیستم برای ارسال فریم Ethernet به یک دستگاه در شبکه محلی به MAC Address آن دستگاه نیاز دارد.
+اگر MAC مقصد را در جدول ARP خود نداشته باشد، با استفاده از ARP درخواست شناسایی MAC ارسال می‌کند.
+</p>
+
+<div class="code-wrapper">
+<div class="code-label">ARP Process</div>
+<pre class="code-block"><code>PC-A wants to reach 192.168.1.20
+
+1. Check destination subnet
+2. Destination is local
+3. Check ARP cache
+4. Send ARP Request if needed
+5. Learn destination MAC
+6. Send Ethernet Frame directly to PC-B</code></pre>
+</div>
+
+<p>
+برای مشاهده جدول همسایه‌ها در Linux:
+</p>
+
+<div class="code-wrapper">
+<div class="code-label">Command</div>
+<pre class="code-block"><code>ip neigh show</code></pre>
+</div>
+
+<p>
+در این خروجی می‌توانید آدرس IP همسایه‌ها و وضعیت یادگیری MAC Address را مشاهده کنید.
+</p>
+
+<h3>آیا ارتباط Same Subnet همیشه بدون Gateway انجام می‌شود؟</h3>
+
+<p>
+در شبکه‌های معمولی Ethernet، ارتباط مستقیم در همان Subnet از طریق لایه دوم انجام می‌شود.
+اما در شبکه‌هایی با تنظیمات خاص مانند Proxy ARP، Private VLAN یا برخی طراحی‌های شبکه مجازی ممکن است رفتارهای متفاوتی مشاهده شود.
+</p>
+
+<div class="note">
+<strong>نکته مهم:</strong>
+Gateway برای عبور از شبکه محلی به شبکه‌های دیگر استفاده می‌شود. وقتی مقصد در همان Subnet باشد، سیستم معمولاً مستقیماً MAC مقصد را پیدا می‌کند و فریم را به همان دستگاه ارسال می‌کند.
+</div>
+
+<h2 id="s3">4. ارتباط با شبکه‌های Remote</h2>
+
+<p>
+حالا فرض کنیم PC-A می‌خواهد با یک سرور در شبکه‌ای دیگر ارتباط برقرار کند.
+</p>
+
+<div class="code-wrapper">
+<div class="code-label">Remote Network Example</div>
+<pre class="code-block"><code>PC-A
+IP:       192.168.1.10
+Network:  192.168.1.0/24
+Gateway:  192.168.1.1
+
+Remote Server
+IP:       10.10.10.50
+Network:  10.10.10.0/24</code></pre>
+</div>
+
+<p>
+آدرس 10.10.10.50 در Subnet محلی PC-A نیست.
+بنابراین PC-A نمی‌تواند فریم را مستقیماً برای MAC Address سرور مقصد ارسال کند؛ بلکه باید آن را به Gateway تحویل دهد.
+</p>
+
+<h3>مراحل ارسال Packet به شبکه Remote</h3>
+
+<ol>
+<li>PC-A آدرس IP مقصد را بررسی می‌کند.</li>
+<li>با توجه به Subnet Mask تشخیص می‌دهد مقصد خارج از شبکه محلی است.</li>
+<li>Routing Table را بررسی می‌کند.</li>
+<li>مسیر پیش‌فرض را انتخاب می‌کند.</li>
+<li>با ARP، MAC Address مربوط به Gateway را پیدا می‌کند.</li>
+<li>Packet با IP مقصد 10.10.10.50 داخل یک Ethernet Frame با MAC مقصد Gateway ارسال می‌شود.</li>
+<li>Router Packet را دریافت و بر اساس Routing Table خودش مسیر بعدی را انتخاب می‌کند.</li>
+</ol>
+
+<AsyncImage query="network packet routing default gateway router ethernet frame source destination IP MAC address educational diagram" aspectRatio="16:9" width="100%" />
+
+<h3>تفاوت IP مقصد و MAC مقصد</h3>
+
+<p>
+این یکی از مهم‌ترین مفاهیم در فهم Gateway است.
+وقتی PC-A می‌خواهد به سرور Remote ارتباط برقرار کند، IP مقصد همچنان IP سرور Remote است؛ اما MAC مقصد در فریم Ethernet، MAC مربوط به Gateway خواهد بود.
+</p>
+
+<table class="command-table">
+<thead>
+<tr><th>فیلد</th><th>مقدار نمونه</th><th>توضیح</th></tr>
+</thead>
+<tbody>
+<tr><td>Source IP</td><td><code>192.168.1.10</code></td><td>IP کامپیوتر مبدأ</td></tr>
+<tr><td>Destination IP</td><td><code>10.10.10.50</code></td><td>IP سرور مقصد</td></tr>
+<tr><td>Source MAC</td><td>MAC کامپیوتر</td><td>MAC مبدأ در شبکه محلی</td></tr>
+<tr><td>Destination MAC</td><td>MAC Gateway</td><td>MAC روتر در شبکه محلی</td></tr>
+</tbody>
+</table>
+
+<div class="note">
+<strong>نکته کلیدی:</strong>
+در هر شبکه Ethernet، MAC Address مقصد مربوط به Next Hop در همان لینک است؛ اما IP مقصد معمولاً تا رسیدن به مقصد نهایی ثابت می‌ماند، مگر اینکه NAT یا سازوکارهای مشابه آن را تغییر دهند.
+</div>
+
+<h2 id="s4">5. بررسی و مدیریت Gateway در Linux</h2>
+
+<p>
+در Linux می‌توانیم با ابزار ip اطلاعات مربوط به Interfaceها، IP Addressها و Routing Table را مشاهده و مدیریت کنیم.
+این ابزار بخشی از مجموعه iproute2 است.
+</p>
+
+<h3>مشاهده IP Address سیستم</h3>
+
+<div class="code-wrapper">
+<div class="code-label">Command</div>
+<pre class="code-block"><code>ip addr</code></pre>
+</div>
+
+<p>
+این دستور Interfaceهای شبکه، آدرس‌های IPv4 و IPv6 و وضعیت آن‌ها را نمایش می‌دهد.
+</p>
+
+<h3>مشاهده Routing Table</h3>
+
+<div class="code-wrapper">
+<div class="code-label">Command</div>
+<pre class="code-block"><code>ip route</code></pre>
+</div>
+
+<p>
+این دستور مسیرهای IPv4 سیستم را نمایش می‌دهد.
+برای مشاهده فقط مسیر پیش‌فرض:
+</p>
+
+<div class="code-wrapper">
+<div class="code-label">Command</div>
+<pre class="code-block"><code>ip route show default</code></pre>
+</div>
+
+<p>نمونه خروجی:</p>
+
+<div class="code-wrapper">
+<div class="code-label">Output</div>
+<pre class="code-block"><code>default via 192.168.1.1 dev ens33 proto dhcp metric 100</code></pre>
+</div>
+
+<p>
+معنی بخش‌های خروجی:
+</p>
+
+<ul>
+<li><strong>default:</strong> مسیر پیش‌فرض IPv4.</li>
+<li><strong>via 192.168.1.1:</strong> آدرس Gateway.</li>
+<li><strong>dev ens33:</strong> Interface خروجی.</li>
+<li><strong>proto dhcp:</strong> مسیر توسط DHCP ایجاد شده است.</li>
+<li><strong>metric 100:</strong> اولویت نسبی مسیر در انتخاب Route.</li>
+</ul>
+
+<h3>مشاهده مسیرهای IPv6</h3>
+
+<div class="code-wrapper">
+<div class="code-label">Command</div>
+<pre class="code-block"><code>ip -6 route</code></pre>
+</div>
+
+<h3>مشاهده مسیر انتخاب‌شده برای یک مقصد</h3>
+
+<p>
+یکی از مفیدترین قابلیت‌های ip route، بررسی مسیر انتخابی برای رسیدن به یک IP مشخص است:
+</p>
+
+<div class="code-wrapper">
+<div class="code-label">Command</div>
+<pre class="code-block"><code>ip route get 1.1.1.1</code></pre>
+</div>
+
+<p>
+این دستور نشان می‌دهد سیستم برای رسیدن به مقصد موردنظر از چه Interface، آدرس مبدأ و Next Hop استفاده می‌کند.
+</p>
+
+<p>نمونه خروجی فرضی:</p>
+
+<div class="code-wrapper">
+<div class="code-label">Output</div>
+<pre class="code-block"><code>1.1.1.1 via 192.168.1.1 dev ens33 src 192.168.1.10 uid 1000</code></pre>
+</div>
+
+<p>
+در این مثال:
+</p>
+<ul>
+<li>مقصد 1.1.1.1 است.</li>
+<li>Next Hop برابر 192.168.1.1 است.</li>
+<li>Interface خروجی ens33 است.</li>
+<li>IP مبدأ انتخاب‌شده 192.168.1.10 است.</li>
+</ul>
+
+<h3>اضافه کردن Default Route موقت</h3>
+
+<p>
+برای اضافه کردن یک مسیر پیش‌فرض در Linux می‌توان از دستور زیر استفاده کرد:
+</p>
+
+<div class="code-wrapper">
+<div class="code-label">Command</div>
+<pre class="code-block"><code>sudo ip route add default via 192.168.1.1 dev ens33</code></pre>
+</div>
+
+<p>
+در این مثال، Gateway برابر 192.168.1.1 و Interface خروجی ens33 است.
+این دستور فقط زمانی موفق می‌شود که Gateway از طریق Interface انتخاب‌شده قابل دسترسی باشد و تنظیمات Route با وضعیت فعلی شبکه سازگار باشند.
+</p>
+
+<h3>حذف Default Route</h3>
+
+<div class="code-wrapper">
+<div class="code-label">Command</div>
+<pre class="code-block"><code>sudo ip route del default</code></pre>
+</div>
+
+<div class="warning">
+<strong>هشدار مهم:</strong>
+حذف یا تغییر Default Route روی سرور Remote ممکن است ارتباط SSH شما را قطع کند. قبل از تغییر مسیر روی سرورهای عملیاتی، Routing Table و مسیر دسترسی مدیریتی را بررسی کنید.
+</div>
+
+<h3>تغییر Metric مسیر</h3>
+
+<p>
+اگر چند مسیر پیش‌فرض وجود داشته باشد، Metric می‌تواند در انتخاب مسیر مؤثر باشد.
+در شرایطی که چند Route با Prefix یکسان وجود دارند، معمولاً Route با Metric کمتر ترجیح داده می‌شود؛ البته سایر قواعد انتخاب مسیر نیز اهمیت دارند.
+</p>
+
+<div class="code-wrapper">
+<div class="code-label">Example</div>
+<pre class="code-block"><code>sudo ip route add default via 192.168.1.1 dev ens33 metric 100</code></pre>
+</div>
+
+<p>
+در این مثال Metric مسیر برابر 100 است.
+</p>
+
+<h2 id="routing">6. نحوه انتخاب مسیر و Routing Table</h2>
+
+<p>
+سیستم‌عامل برای ارسال Packet فقط به Default Gateway نگاه نمی‌کند؛ ابتدا Routing Table را بررسی می‌کند تا بهترین مسیر را پیدا کند.
+</p>
+
+<p>
+یکی از قواعد اصلی Routing، <strong>Longest Prefix Match</strong> است.
+یعنی اگر چند Route برای مقصد قابل استفاده باشند، معمولاً مسیری انتخاب می‌شود که Prefix طولانی‌تری دارد و دقیق‌تر است.
+</p>
+
+<h3>مثال Routing Table</h3>
+
+<div class="code-wrapper">
+<div class="code-label">Routing Table</div>
+<pre class="code-block"><code>Destination       Gateway          Interface
+192.168.1.0/24    0.0.0.0          ens33
+10.10.10.0/24     192.168.1.254    ens33
+0.0.0.0/0         192.168.1.1      ens33</code></pre>
+</div>
+
+<p>
+در این جدول سه مسیر وجود دارد:
+</p>
+
+<ul>
+<li>برای شبکه 192.168.1.0/24 مسیر مستقیم وجود دارد.</li>
+<li>برای شبکه 10.10.10.0/24 باید Packet به Gateway شماره 192.168.1.254 ارسال شود.</li>
+<li>برای سایر مقصدها از Default Gateway شماره 192.168.1.1 استفاده می‌شود.</li>
+</ul>
+
+<h3>سیستم برای مقصدهای مختلف چه مسیری انتخاب می‌کند؟</h3>
+
+<table class="command-table">
+<thead>
+<tr><th>مقصد</th><th>مسیر انتخابی</th></tr>
+</thead>
+<tbody>
+<tr><td><code>192.168.1.20</code></td><td>مسیر مستقیم شبکه محلی</td></tr>
+<tr><td><code>10.10.10.50</code></td><td>Gateway برابر 192.168.1.254</td></tr>
+<tr><td><code>8.8.8.8</code></td><td>Default Gateway برابر 192.168.1.1</td></tr>
+</tbody>
+</table>
+
+<div class="note">
+<strong>نکته مهم:</strong>
+Default Route همیشه اولین مسیر انتخابی نیست. اگر برای مقصد خاص Route دقیق‌تری وجود داشته باشد، آن مسیر بر Default Route اولویت دارد.
+</div>
+
+<h3>تفاوت Route و Gateway</h3>
+
+<p>
+Route مشخص می‌کند Packet برای رسیدن به یک مقصد یا شبکه از چه مسیری عبور کند.
+Gateway مشخص می‌کند Packet در مرحله بعد به کدام دستگاه تحویل داده شود.
+</p>
+
+<p>
+ممکن است یک Route به‌صورت مستقیم باشد و Gateway نداشته باشد؛ مانند Route مربوط به شبکه‌ای که مستقیماً به Interface سیستم متصل است.
+</p>
+
+<h2 id="troubleshoot">7. Troubleshooting – عیب‌یابی Default Gateway</h2>
+
+<p>
+اگر سیستم نمی‌تواند به شبکه‌های خارج از Subnet خود دسترسی پیدا کند، یکی از مواردی که باید بررسی کنیم Default Gateway است.
+اما توجه کنید که هر مشکل ارتباطی الزاماً به Gateway مربوط نیست.
+</p>
+
+<h3>سناریو اول: Default Gateway تنظیم نشده است</h3>
+
+<p>
+ابتدا مسیر پیش‌فرض را بررسی کنید:
+</p>
+
+<div class="code-wrapper">
+<div class="code-label">Command</div>
+<pre class="code-block"><code>ip route show default</code></pre>
+</div>
+
+<p>
+اگر هیچ خروجی نمایش داده نشود، ممکن است Default Route تنظیم نشده باشد.
+البته ممکن است سیستم از Routeهای اختصاصی استفاده کند یا اصلاً نیازی به مسیر پیش‌فرض نداشته باشد.
+</p>
+
+<h3>سناریو دوم: Gateway در دسترس نیست</h3>
+
+<p>
+فرض کنید Gateway برابر 192.168.1.1 است.
+برای بررسی ارتباط IP با Gateway می‌توانیم از ping استفاده کنیم:
+</p>
+
+<div class="code-wrapper">
+<div class="code-label">Command</div>
+<pre class="code-block"><code>ping -c 4 192.168.1.1</code></pre>
+</div>
+
+<p>
+اگر پاسخ دریافت نشد، موارد زیر را بررسی کنید:
+</p>
+
+<ul>
+<li>آیا IP و Subnet Mask سیستم درست است؟</li>
+<li>آیا Interface شبکه فعال است؟</li>
+<li>آیا Gateway در همان شبکه قابل دسترسی قرار دارد؟</li>
+<li>آیا VLAN و تنظیمات Switch درست هستند؟</li>
+<li>آیا Firewall یا تنظیمات ICMP مانع پاسخ Ping شده‌اند؟</li>
+</ul>
+
+<div class="warning">
+<strong>نکته:</strong>
+عدم پاسخ Ping به معنی قطعی نبودن Gateway نیست. ممکن است ICMP در Firewall مسدود شده باشد، درحالی‌که سایر ارتباطات شبکه برقرار هستند.
+</div>
+
+<h3>سناریو سوم: Gateway قابل دسترسی است اما اینترنت نداریم</h3>
+
+<p>
+اگر Gateway پاسخ Ping می‌دهد، اما دسترسی به اینترنت ندارید، باید مرحله‌های بعدی را بررسی کنید.
+</p>
+
+<div class="code-wrapper">
+<div class="code-label">Commands</div>
+<pre class="code-block"><code># Check route
 ip route
-ss -lntup
+
+# Test external IP
 ping -c 4 1.1.1.1
-curl -I https://example.com</code></pre></div><p>اگر دستوری خطا داد، متن خطا را ثبت کنید و مشخص کنید مشکل احتمالاً در کدام بخش است: Interface/IP، Routing، DNS، Transport، TLS یا Application.</p></div><h2 id="cheat">📋 Cheat Sheet</h2><table class="command-table"><thead><tr><th>مفهوم</th><th>نکته</th></tr></thead><tbody><tr><td>ip addr</td><td>IP و Interface</td></tr><tr><td>ip route</td><td>Routing Table</td></tr><tr><td>ss -lntup</td><td>Listening Socketها</td></tr><tr><td>ping</td><td>ICMP Reachability</td></tr><tr><td>traceroute</td><td>مسیر تقریبی</td></tr><tr><td>dig</td><td>DNS Query</td></tr><tr><td>curl -v</td><td>HTTP/TLS Troubleshooting</td></tr><tr><td>tcpdump</td><td>Packet Capture</td></tr></tbody></table><h2 id="learn">🎯 چه چیزی یاد گرفتیم؟</h2><ul><li>مفهوم و اجزای اصلی این مبحث را شناختیم.</li><li>یک روش عملی برای مشاهده یا Troubleshooting آن در Linux یاد گرفتیم.</li><li>ارتباط آن با DevOps، Cloud، Server و Monitoring را درک کردیم.</li></ul><div class="note"><strong>نکته DevOps:</strong> این مبحث را فقط حفظ نکنید. در Lab خود خروجی واقعی Linux را با مدل ذهنی Networking مقایسه کنید؛ این کار بعدها در Docker، Kubernetes، Cloud و Incident Troubleshooting بسیار ارزشمند است.</div></article>
+
+# Test DNS resolution
+getent hosts example.com
+
+# Test HTTPS
+curl -I --connect-timeout 5 https://example.com</code></pre>
+</div>
+
+<p>
+نتیجه هر آزمایش به ما کمک می‌کند مشکل را محدودتر کنیم:
+</p>
+
+<ul>
+<li>اگر Gateway پاسخ نمی‌دهد، ابتدا شبکه محلی و مسیر تا Gateway را بررسی کنید.</li>
+<li>اگر Gateway پاسخ می‌دهد ولی IP خارجی قابل دسترسی نیست، مسیر بالادستی، Firewall یا NAT را بررسی کنید.</li>
+<li>اگر IP خارجی قابل دسترسی است ولی نام دامنه Resolve نمی‌شود، احتمالاً مشکل DNS است.</li>
+<li>اگر DNS درست کار می‌کند اما HTTPS برقرار نمی‌شود، باید Routing، Firewall، TCP و TLS را بررسی کنیم.</li>
+</ul>
+
+<h3>سناریو چهارم: چند Default Gateway وجود دارد</h3>
+
+<p>
+در سیستم‌هایی با چند Interface ممکن است چند مسیر پیش‌فرض وجود داشته باشد.
+برای مشاهده آن‌ها:
+</p>
+
+<div class="code-wrapper">
+<div class="code-label">Command</div>
+<pre class="code-block"><code>ip route show default</code></pre>
+</div>
+
+<p>
+برای مثال ممکن است خروجی به شکل زیر باشد:
+</p>
+
+<div class="code-wrapper">
+<div class="code-label">Output</div>
+<pre class="code-block"><code>default via 192.168.1.1 dev ens33 metric 100
+default via 10.0.0.1 dev ens34 metric 200</code></pre>
+</div>
+
+<p>
+در این مثال، هر دو مسیر پیش‌فرض وجود دارند. در شرایط معمول و با برابر بودن سایر شرایط، مسیر دارای Metric کمتر ترجیح داده می‌شود.
+اما برای شبکه‌های چندمسیره و پیچیده باید Policy Routing، جدول‌های جداگانه و شرایط انتخاب مسیر نیز بررسی شوند.
+</p>
+
+<h3>بررسی مسیر با traceroute</h3>
+
+<p>
+برای مشاهده مسیر تقریبی عبور Packetها تا مقصد می‌توان از traceroute استفاده کرد:
+</p>
+
+<div class="code-wrapper">
+<div class="code-label">Install and Run</div>
+<pre class="code-block"><code>sudo apt update
+sudo apt install traceroute -y
+
+traceroute 1.1.1.1</code></pre>
+</div>
+
+<p>
+در Ubuntu می‌توان از ابزار tracepath نیز استفاده کرد:
+</p>
+
+<div class="code-wrapper">
+<div class="code-label">Command</div>
+<pre class="code-block"><code>tracepath 1.1.1.1</code></pre>
+</div>
+
+<p>
+این ابزارها با بررسی پاسخ‌های شبکه، اطلاعاتی درباره Hopهای مسیر ارائه می‌کنند.
+عدم نمایش یک Hop لزوماً به معنی قطع مسیر نیست؛ ممکن است Routerها به پیام‌های مورد استفاده برای Traceroute پاسخ ندهند.
+</p>
+
+<h2 id="lab">8. 🧪 Lab عملی – بررسی Default Gateway در Ubuntu</h2>
+
+<div class="exercise">
+
+<h3>🎯 هدف آزمایش</h3>
+
+<p>
+در این تمرین می‌خواهیم Default Gateway سیستم Ubuntu را پیدا کنیم، مسیر انتخابی برای یک مقصد اینترنتی را بررسی کنیم و ارتباط با Gateway و مقصد خارجی را آزمایش کنیم.
+</p>
+
+<p><strong>پیش‌نیازها:</strong></p>
+<ul>
+<li>Ubuntu نصب‌شده روی VM یا سیستم اصلی</li>
+<li>دسترسی به Terminal</li>
+<li>اتصال شبکه فعال</li>
+</ul>
+
+<h3>مرحله اول: مشاهده Interface و IP</h3>
+
+<div class="code-wrapper">
+<div class="code-label">Command</div>
+<pre class="code-block"><code>ip addr</code></pre>
+</div>
+
+<p>
+Interface فعال سیستم را پیدا کنید و IP Address آن را یادداشت کنید.
+برای مثال ممکن است IP سیستم 192.168.1.10 باشد.
+</p>
+
+<h3>مرحله دوم: مشاهده Default Gateway</h3>
+
+<div class="code-wrapper">
+<div class="code-label">Command</div>
+<pre class="code-block"><code>ip route show default</code></pre>
+</div>
+
+<p>
+آدرس Gateway و نام Interface را یادداشت کنید.
+</p>
+
+<h3>مرحله سوم: مشاهده Routing Table</h3>
+
+<div class="code-wrapper">
+<div class="code-label">Command</div>
+<pre class="code-block"><code>ip route</code></pre>
+</div>
+
+<p>
+بررسی کنید چه مسیرهایی در سیستم وجود دارند و مسیر پیش‌فرض چگونه تعریف شده است.
+</p>
+
+<h3>مرحله چهارم: بررسی مسیر مقصد اینترنتی</h3>
+
+<div class="code-wrapper">
+<div class="code-label">Command</div>
+<pre class="code-block"><code>ip route get 1.1.1.1</code></pre>
+</div>
+
+<p>
+بررسی کنید سیستم برای رسیدن به این IP از کدام Gateway و Interface استفاده می‌کند.
+</p>
+
+<h3>مرحله پنجم: تست Gateway</h3>
+
+<p>
+به‌جای IP نمونه، آدرس Gateway واقعی خود را وارد کنید:
+</p>
+
+<div class="code-wrapper">
+<div class="code-label">Command</div>
+<pre class="code-block"><code>ping -c 4 192.168.1.1</code></pre>
+</div>
+
+<p>
+نتیجه را ثبت کنید. اگر پاسخی دریافت نشد، بررسی کنید آیا ICMP در شبکه مجاز است یا خیر.
+</p>
+
+<h3>مرحله ششم: تست مقصد خارجی</h3>
+
+<div class="code-wrapper">
+<div class="code-label">Command</div>
+<pre class="code-block"><code>ping -c 4 1.1.1.1</code></pre>
+</div>
+
+<p>
+این آزمایش دسترسی IP به مقصد خارجی را بررسی می‌کند، اما به‌تنهایی وضعیت DNS یا HTTPS را مشخص نمی‌کند.
+</p>
+
+<h3>مرحله هفتم: بررسی DNS و HTTPS</h3>
+
+<div class="code-wrapper">
+<div class="code-label">Commands</div>
+<pre class="code-block"><code># DNS lookup
+getent hosts example.com
+
+# HTTPS request
+curl -I --connect-timeout 5 https://example.com</code></pre>
+</div>
+
+<p>
+نتایج را با آزمایش قبلی مقایسه کنید.
+</p>
+
+<h3>مرحله هشتم: مشاهده جدول Neighborها</h3>
+
+<div class="code-wrapper">
+<div class="code-label">Command</div>
+<pre class="code-block"><code>ip neigh show</code></pre>
+</div>
+
+<p>
+بررسی کنید آیا برای Gateway یک Neighbor Entry وجود دارد و چه وضعیتی دارد.
+ممکن است وضعیت‌هایی مانند REACHABLE، STALE یا FAILED را مشاهده کنید.
+</p>
+
+<h3>مرحله نهم: ثبت نتایج</h3>
+
+<p>
+اطلاعات زیر را در مستندات Lab خود ثبت کنید:
+</p>
+
+<table class="command-table">
+<thead><tr><th>مورد</th><th>مقدار شما</th></tr></thead>
+<tbody>
+<tr><td>Interface Name</td><td>نام Interface سیستم</td></tr>
+<tr><td>IP Address</td><td>IP سیستم Ubuntu</td></tr>
+<tr><td>Subnet</td><td>شبکه محلی سیستم</td></tr>
+<tr><td>Default Gateway</td><td>IP Gateway</td></tr>
+<tr><td>Default Route</td><td>خروجی ip route</td></tr>
+<tr><td>External IP Test</td><td>نتیجه Ping به 1.1.1.1</td></tr>
+<tr><td>DNS Test</td><td>نتیجه Resolve دامنه</td></tr>
+<tr><td>HTTPS Test</td><td>نتیجه curl</td></tr>
+</tbody>
+</table>
+
+<h3>سؤالات تمرین</h3>
+
+<ol>
+<li>Default Gateway سیستم شما چه IPای دارد؟</li>
+<li>Gateway از طریق کدام Interface در دسترس است؟</li>
+<li>چرا برای ارتباط با یک سیستم در همان Subnet معمولاً به Gateway نیاز نداریم؟</li>
+<li>تفاوت IP مقصد و MAC مقصد هنگام ارسال Packet به شبکه Remote چیست؟</li>
+<li>اگر Gateway پاسخ Ping بدهد اما 1.1.1.1 پاسخ ندهد، چه مواردی را بررسی می‌کنید؟</li>
+<li>اگر IP خارجی قابل دسترسی باشد ولی example.com باز نشود، احتمالاً مشکل کجاست؟</li>
+<li>اگر دو Default Route داشته باشیم، Metric چه نقشی دارد؟</li>
+</ol>
+
+</div>
+
+<h2 id="cheat">9. 📋 Cheat Sheet – دستورات پرکاربرد</h2>
+
+<table class="command-table">
+<thead>
+<tr><th>دستور</th><th>کاربرد</th></tr>
+</thead>
+<tbody>
+<tr><td><code>ip addr</code></td><td>مشاهده IP و Interfaceها</td></tr>
+<tr><td><code>ip link</code></td><td>مشاهده وضعیت Linkهای شبکه</td></tr>
+<tr><td><code>ip route</code></td><td>مشاهده Routing Table</td></tr>
+<tr><td><code>ip route show default</code></td><td>مشاهده Default Gateway</td></tr>
+<tr><td><code>ip -6 route</code></td><td>مشاهده Routeهای IPv6</td></tr>
+<tr><td><code>ip route get 1.1.1.1</code></td><td>بررسی مسیر انتخاب‌شده برای مقصد</td></tr>
+<tr><td><code>ip neigh show</code></td><td>مشاهده Neighbor و MAC Addressها</td></tr>
+<tr><td><code>ping -c 4 192.168.1.1</code></td><td>آزمایش ارتباط با Gateway</td></tr>
+<tr><td><code>ping -c 4 1.1.1.1</code></td><td>آزمایش ارتباط IP خارجی</td></tr>
+<tr><td><code>getent hosts example.com</code></td><td>بررسی Name Resolution</td></tr>
+<tr><td><code>curl -I https://example.com</code></td><td>آزمایش درخواست HTTPS</td></tr>
+<tr><td><code>traceroute 1.1.1.1</code></td><td>بررسی Hopهای مسیر</td></tr>
+<tr><td><code>tracepath 1.1.1.1</code></td><td>بررسی مسیر شبکه</td></tr>
+<tr><td><code>sudo ip route add default via IP dev IFACE</code></td><td>اضافه کردن مسیر پیش‌فرض موقت</td></tr>
+<tr><td><code>sudo ip route del default</code></td><td>حذف مسیر پیش‌فرض</td></tr>
+</tbody>
+</table>
+
+<h2 id="learn">10. 🎯 چه چیزی یاد گرفتیم؟</h2>
+
+<p>
+در این مقاله یاد گرفتیم سیستم‌های Linux چگونه برای ارتباط با شبکه‌های دیگر از Gateway و Routing Table استفاده می‌کنند.
+</p>
+
+<ul>
+<li>مفهوم Gateway و نقش آن در ارتباط بین شبکه‌ها را شناختیم.</li>
+<li>تفاوت Default Gateway و Default Route را یاد گرفتیم.</li>
+<li>متوجه شدیم چرا ارتباط با دستگاه‌های Same Subnet معمولاً به Gateway نیاز ندارد.</li>
+<li>مراحل ارسال Packet به یک شبکه Remote را بررسی کردیم.</li>
+<li>تفاوت IP مقصد و MAC مربوط به Next Hop را شناختیم.</li>
+<li>با دستور ip route مسیرهای سیستم را مشاهده کردیم.</li>
+<li>با ip route get مسیر انتخاب‌شده برای یک مقصد را بررسی کردیم.</li>
+<li>روش‌های اولیه Troubleshooting مشکلات Gateway را یاد گرفتیم.</li>
+</ul>
+
+<h3>ارتباط Default Gateway با DevOps</h3>
+
+<p>
+در محیط‌های واقعی DevOps، درک Routing برای مدیریت ارتباط بین سرویس‌ها بسیار مهم است:
+</p>
+
+<ul>
+<li><strong>Linux Servers:</strong> بررسی مسیر خروجی سرورها و ارتباط با شبکه‌های دیگر.</li>
+<li><strong>Docker:</strong> درک ارتباط Containerها با Host و شبکه‌های خارجی.</li>
+<li><strong>Kubernetes:</strong> فهم مسیر ارتباطی بین Nodeها، Podها و شبکه‌های بیرونی.</li>
+<li><strong>Cloud:</strong> شناخت Route Tableها و Virtual Network Gatewayها.</li>
+<li><strong>Firewall:</strong> بررسی مسیر عبور ترافیک از تجهیزات امنیتی.</li>
+<li><strong>Troubleshooting:</strong> تشخیص مشکلات Routing، Gateway و ارتباطات بین Subnetها.</li>
+</ul>
+
+<div class="note">
+<strong>نکته DevOps:</strong>
+در عیب‌یابی شبکه، همیشه از مسیر ساده به پیچیده حرکت کنید: ابتدا IP و Subnet، سپس Gateway و Routing Table، بعد ارتباط با IP مقصد و در نهایت DNS و Application را بررسی کنید. این ترتیب کمک می‌کند مشکل را در لایه مناسب پیدا کنید.
+</div>
+
+<div class="note">
+<strong>مسیر یادگیری بعدی:</strong>
+در مقاله بعدی با Routing Table آشنا می‌شویم و یاد می‌گیریم سیستم‌عامل چگونه از میان مسیرهای مختلف، Route مناسب برای ارسال Packet را انتخاب می‌کند.
+</div>
+
+</article>
+
 <div class="article-footer">
 <a href="ss-netstat-lsof-nc.html" class="btn btn-secondary">← مقاله قبلی</a>
 <a href="../index.html" class="btn btn-secondary">بازگشت به مقالات</a>
 <a href="../../index.html" class="btn btn-primary">صفحه اصلی →</a>
 <a href="routing-table.html" class="btn btn-primary">مقاله بعدی →</a>
 </div>
-</div></section></main>
-<footer><div class="container"><p>© 2026 Z.DevOps — Built while learning DevOps.</p><div class="social-links"><a href="../../index.html">Home</a></div></div></footer>
-</body></html>
+
+</div>
+</section>
+</main>
+
+<footer>
+<div class="container">
+<p>© 2026 Z.DevOps — Built while learning DevOps.</p>
+<div class="social-links">
+<a href="../../index.html">Home</a>
+</div>
+</div>
+</footer>
+
+</body>
+</html>
